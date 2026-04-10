@@ -35,16 +35,13 @@ export function Header({ onSearch, showSearch = true }: HeaderProps) {
         <div className="flex items-center justify-between gap-3" dir={dir}>
           <div className="flex items-center gap-2">
             <Image
-              src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/copilot_image_1775780486288.jpeg-XsCfaKfJeU0v6lb1985MjJiv0ppKaa.png"
+              src="/dukanen-logo.svg"
               alt="Dukanen"
-              width={40}
+              width={120}
               height={40}
-              className="rounded-lg"
+              className="h-10 w-auto"
+              priority
             />
-            <div className="hidden sm:block">
-              <span className="text-lg font-bold text-primary">Duka</span>
-              <span className="text-lg font-bold text-secondary-foreground">nen</span>
-            </div>
           </div>
 
           <DropdownMenu>

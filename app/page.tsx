@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useMemo } from "react"
+import Image from "next/image"
 import { Header } from "@/components/header"
 import { BottomNav } from "@/components/bottom-nav"
 import { CategoryBar } from "@/components/category-bar"
@@ -31,6 +32,19 @@ export default function HomePage() {
       <Header onSearch={setSearchQuery} />
 
       <main className="mx-auto max-w-lg px-4 py-4" dir={dir}>
+        {filteredProducts.length === 0 && !searchQuery && (
+          <div className="mb-6 flex justify-center rounded-lg bg-gradient-to-b from-primary/10 to-secondary/10 py-8">
+            <Image
+              src="/dukanen-logo.svg"
+              alt="Dukanen"
+              width={200}
+              height={80}
+              className="h-auto w-48"
+              priority
+            />
+          </div>
+        )}
+
         <CategoryBar selected={selectedCategory} onSelect={setSelectedCategory} />
 
         {!searchQuery && nearbyProducts.length > 0 && (
