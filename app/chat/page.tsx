@@ -9,8 +9,9 @@ import { useLanguage } from "@/lib/i18n"
 import { useApp } from "@/lib/store"
 
 export default function ChatListPage() {
-  const { t, dir } = useLanguage()
+  const { t, dir, isHydrated } = useLanguage()
   const { conversations, currentUser } = useApp()
+  const safeDir = isHydrated ? dir : "ltr"
 
   const formatTime = (date: Date) => {
     return new Intl.DateTimeFormat("en", {
@@ -20,7 +21,7 @@ export default function ChatListPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-20" dir={dir}>
+    <div className="min-h-screen bg-background pb-20" dir={safeDir}>
       <header className="sticky top-0 z-40 border-b border-border bg-card px-4 py-3 pt-safe">
         <h1 className="text-lg font-semibold text-foreground">{t("chat")}</h1>
       </header>

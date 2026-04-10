@@ -190,18 +190,21 @@ interface LanguageContextType {
   setLanguage: (lang: Language) => void
   t: (key: TranslationKey) => string
   dir: "ltr" | "rtl"
+  isHydrated: boolean
 }
 
 const LanguageContext = createContext<LanguageContextType | null>(null)
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>("en")
+  const [isHydrated, setIsHydrated] = useState(false)
 
   useEffect(() => {
     const saved = localStorage.getItem("dukanen-language") as Language
     if (saved && (saved === "en" || saved === "ar")) {
       setLanguageState(saved)
     }
+    setIsHydrated(true)
   }, [])
 
   const setLanguage = (lang: Language) => {
@@ -216,7 +219,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const dir = language === "ar" ? "rtl" : "ltr"
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t, dir }}>
+    <LanguageContext.Provider value={{ language, setLanguage, t, dir, isHydrated }}>
       {children}
     </LanguageContext.Provider>
   )

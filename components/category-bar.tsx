@@ -20,7 +20,8 @@ interface CategoryBarProps {
 }
 
 export function CategoryBar({ selected, onSelect }: CategoryBarProps) {
-  const { t, dir } = useLanguage()
+  const { t, dir, isHydrated } = useLanguage()
+  const safeDir = isHydrated ? dir : "ltr"
 
   const categories = [
     { key: "all", label: t("all") },
@@ -33,7 +34,7 @@ export function CategoryBar({ selected, onSelect }: CategoryBarProps) {
 
   return (
     <div
-      dir={dir}
+      dir={safeDir}
       className="flex gap-2 overflow-x-auto py-2 scrollbar-none"
     >
       {categories.map((category) => {

@@ -12,7 +12,8 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const { language, t, dir } = useLanguage()
+  const { language, t, dir, isHydrated } = useLanguage()
+  const safeDir = isHydrated ? dir : "ltr"
 
   const title = language === "ar" && product.titleAr ? product.titleAr : product.title
   const cityName = t(product.location.city as keyof typeof import("@/lib/i18n").translations.en)
@@ -39,7 +40,7 @@ export function ProductCard({ product }: ProductCardProps) {
             </div>
           )}
         </div>
-        <CardContent className="p-3" dir={dir}>
+        <CardContent className="p-3" dir={safeDir}>
           <h3 className="line-clamp-1 text-sm font-medium text-card-foreground">
             {title}
           </h3>

@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils"
 
 export function BottomNav() {
   const pathname = usePathname()
-  const { t, dir } = useLanguage()
+  const { t, dir, isHydrated } = useLanguage()
+  const safeDir = isHydrated ? dir : "ltr"
 
   const navItems = [
     { href: "/", icon: Home, label: t("home") },
@@ -19,7 +20,7 @@ export function BottomNav() {
 
   return (
     <nav
-      dir={dir}
+      dir={safeDir}
       className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-card pb-safe"
     >
       <div className="mx-auto flex h-16 max-w-lg items-center justify-around">

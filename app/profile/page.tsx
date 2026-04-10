@@ -26,8 +26,9 @@ import { useLanguage, type Language } from "@/lib/i18n"
 import { useApp } from "@/lib/store"
 
 export default function ProfilePage() {
-  const { t, dir, language, setLanguage } = useLanguage()
+  const { t, dir, language, setLanguage, isHydrated } = useLanguage()
   const { currentUser, setCurrentUser } = useApp()
+  const safeDir = isHydrated ? dir : "ltr"
 
   const ChevronIcon = language === "ar" ? ChevronLeft : ChevronRight
 
@@ -42,7 +43,7 @@ export default function ProfilePage() {
   ]
 
   return (
-    <div className="min-h-screen bg-background pb-20" dir={dir}>
+    <div className="min-h-screen bg-background pb-20" dir={safeDir}>
       <header className="sticky top-0 z-40 border-b border-border bg-card px-4 py-3 pt-safe">
         <h1 className="text-lg font-semibold text-foreground">{t("profile")}</h1>
       </header>

@@ -20,7 +20,7 @@ interface HeaderProps {
 }
 
 export function Header({ onSearch, showSearch = true }: HeaderProps) {
-  const { t, dir, language } = useLanguage()
+  const { t, dir, language, isHydrated } = useLanguage()
   const { selectedCity, setSelectedCity } = useApp()
   const [searchQuery, setSearchQuery] = useState("")
 
@@ -29,10 +29,13 @@ export function Header({ onSearch, showSearch = true }: HeaderProps) {
     onSearch?.(value)
   }
 
+  // Use consistent direction until hydrated to avoid mismatch
+  const safeDir = isHydrated ? dir : "ltr"
+
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-card pt-safe">
       <div className="mx-auto max-w-lg px-4 py-3">
-        <div className="flex items-center justify-between gap-3" dir={dir}>
+        <div className="flex items-center justify-between gap-3" dir={safeDir}>
           <div className="flex items-center gap-2">
             <Image
               src="/dukanen-logo.svg"
@@ -73,7 +76,7 @@ export function Header({ onSearch, showSearch = true }: HeaderProps) {
         </div>
 
         {showSearch && (
-          <div className="relative mt-3" dir={dir}>
+          <div className="relative mt-3" dir={safeDir}>
             <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="search"

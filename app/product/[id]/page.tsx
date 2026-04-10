@@ -27,8 +27,9 @@ export default function ProductPage({
 }) {
   const { id } = use(params)
   const router = useRouter()
-  const { t, dir, language } = useLanguage()
+  const { t, dir, language, isHydrated } = useLanguage()
   const { getProductById, products } = useApp()
+  const safeDir = isHydrated ? dir : "ltr"
 
   const product = getProductById(id)
 
@@ -70,7 +71,7 @@ export default function ProductPage({
   const BackArrow = language === "ar" ? ArrowRight : ArrowLeft
 
   return (
-    <div className="min-h-screen bg-background pb-24" dir={dir}>
+    <div className="min-h-screen bg-background pb-24" dir={safeDir}>
       <header className="sticky top-0 z-40 flex items-center gap-3 border-b border-border bg-card px-4 py-3 pt-safe">
         <Button
           variant="ghost"

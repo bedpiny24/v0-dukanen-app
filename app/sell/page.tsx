@@ -20,8 +20,9 @@ import { useApp, cities, neighborhoods, categories } from "@/lib/store"
 
 export default function SellPage() {
   const router = useRouter()
-  const { t, dir, language } = useLanguage()
+  const { t, dir, language, isHydrated } = useLanguage()
   const { addProduct, currentUser } = useApp()
+  const safeDir = isHydrated ? dir : "ltr"
 
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
@@ -80,7 +81,7 @@ export default function SellPage() {
   const filteredCategories = categories.filter((c) => c !== "all")
 
   return (
-    <div className="min-h-screen bg-background pb-24" dir={dir}>
+    <div className="min-h-screen bg-background pb-24" dir={safeDir}>
       <header className="sticky top-0 z-40 flex items-center gap-3 border-b border-border bg-card px-4 py-3 pt-safe">
         <Button
           variant="ghost"

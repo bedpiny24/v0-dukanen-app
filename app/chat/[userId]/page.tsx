@@ -26,8 +26,9 @@ export default function ChatRoomPage({
   const searchParams = useSearchParams()
   const productId = searchParams.get("product")
 
-  const { t, dir, language } = useLanguage()
+  const { t, dir, language, isHydrated } = useLanguage()
   const { getProductById } = useApp()
+  const safeDir = isHydrated ? dir : "ltr"
 
   const product = productId ? getProductById(productId) : null
   const [messageText, setMessageText] = useState("")
@@ -82,7 +83,7 @@ export default function ChatRoomPage({
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background" dir={dir}>
+    <div className="flex min-h-screen flex-col bg-background" dir={safeDir}>
       <header className="sticky top-0 z-40 flex items-center gap-3 border-b border-border bg-card px-4 py-3 pt-safe">
         <Button
           variant="ghost"

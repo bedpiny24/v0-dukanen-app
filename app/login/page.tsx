@@ -11,8 +11,9 @@ import { useApp } from "@/lib/store"
 
 export default function LoginPage() {
   const router = useRouter()
-  const { t, dir, language } = useLanguage()
+  const { t, dir, language, isHydrated } = useLanguage()
   const { setCurrentUser } = useApp()
+  const safeDir = isHydrated ? dir : "ltr"
 
   const [step, setStep] = useState<"phone" | "otp">("phone")
   const [phoneNumber, setPhoneNumber] = useState("")
@@ -59,7 +60,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background" dir={dir}>
+    <div className="flex min-h-screen flex-col bg-background" dir={safeDir}>
       <header className="sticky top-0 z-40 flex items-center gap-3 border-b border-border bg-card px-4 py-3 pt-safe">
         <Button
           variant="ghost"

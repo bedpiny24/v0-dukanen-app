@@ -10,10 +10,11 @@ import { useLanguage } from "@/lib/i18n"
 import { useApp } from "@/lib/store"
 
 export default function HomePage() {
-  const { t, dir } = useLanguage()
+  const { t, dir, isHydrated } = useLanguage()
   const { products, getNearbyProducts, searchProducts } = useApp()
   const [selectedCategory, setSelectedCategory] = useState("all")
   const [searchQuery, setSearchQuery] = useState("")
+  const safeDir = isHydrated ? dir : "ltr"
 
   const filteredProducts = useMemo(() => {
     let result = searchQuery ? searchProducts(searchQuery) : products
@@ -31,7 +32,7 @@ export default function HomePage() {
     <div className="min-h-screen bg-background pb-20">
       <Header onSearch={setSearchQuery} />
 
-      <main className="mx-auto max-w-lg px-4 py-4" dir={dir}>
+      <main className="mx-auto max-w-lg px-4 py-4" dir={safeDir}>
         {filteredProducts.length === 0 && !searchQuery && (
           <div className="mb-6 flex justify-center rounded-lg bg-gradient-to-b from-primary/10 to-secondary/10 py-8">
             <Image
