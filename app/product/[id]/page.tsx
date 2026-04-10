@@ -1,0 +1,195 @@
+"use client"
+
+import { use } from "react"
+import Image from "next/image"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import {
+  ArrowLeft,
+  ArrowRight,
+  Phone,
+  MessageCircle,
+  Share2,
+  MapPin,
+  BadgeCheck,
+} from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { BottomNav } from "@/components/bottom-nav"
+import { ProductCard } from "@/components/product-card"
+import { useLanguage } from "@/lib/i18n"
+import { useApp } from "@/lib/store"
+
+export default function ProductPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const { id } = use(params)
+  const router = useRouter()
+  const { t, dir, language } = useLanguage()
+  const { getProductById, products } = useApp()
+
+  const product = getProductById(id)
+
+  if (!product) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <p>Product not found</p>
+      </div>
+    )
+  }
+
+  const title = language === "ar" && product.titleAr ? product.titleAr : product.title
+  const description =
+    language === "ar" && product.descriptionAr
+      ? product.descriptionAr
+      : product.description
+  const cityName = t(product.location.city as keyof typeof import("@/lib/i18n").translations.en)
+  const neighborhoodName = t(
+    product.location.neighborhood as keyof typeof import("@/lib/i18n").translations.en
+  )
+
+  const formatPrice = (price: number) => {
+    return new Intl.NumberFormat(language === "ar" ? "ar-SD" : "en-SS").format(price)
+  }
+
+  const handleCall = () => {
+    window.location.href = `tel:${product.sellerPhone}`
+  }
+
+  const handleWhatsAppShare = () => {
+    const text = `${title} - ${formatPrice(product.price)} ${t("currency")}\n${window.location.href}`
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank")
+  }
+
+  const relatedProducts = products
+    .filter((p) => p.category === product.category && p.id !== product.id)
+    .slice(0, 4)
+
+  const BackArrow = language === "ar" ? ArrowRight : ArrowLeft
+
+  return (
+    <div className="min-h-screen bg-background pb-24" dir={dir}>
+      <header className="sticky top-0 z-40 flex items-center gap-3 border-b border-border bg-card px-4 py-3 pt-safe">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => router.back()}
+          className="shrink-0"
+        >
+          <BackArrow className="h-5 w-5" />
+        </Button>
+        <h1 className="line-clamp-1 flex-1 text-lg font-semibold">{title}</h1>
+        <Button variant="ghost" size="icon" onClick={handleWhatsAppShare}>
+          <Share2 className="h-5 w-5" />
+        </Button>
+      </header>
+
+      <main className="mx-auto max-w-lg">
+        <div className="relative aspect-square w-full">
+          <Image
+            src={product.image}
+            alt={title}
+            fill
+            className="object-cover"
+            priority
+          />
+        </div>
+
+        <div className="px-4 py-4">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex-1">
+              <h2 className="text-xl font-bold text-foreground">{title}</h2>
+              <p className="mt-1 text-2xl font-bold text-primary">
+                {formatPrice(product.price)} {t("currency")}
+              </p>
+            </div>
+            {product.isVerified && (
+              <div className="flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-primary">
+                <BadgeCheck className="h-4 w-4" />
+                <span className="text-xs font-medium">{t("verifiedSeller")}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+            <MapPin className="h-4 w-4 text-primary" />
+            <span>
+              {neighborhoodName}, {cityName}
+            </span>
+          </div>
+
+          <Card className="mt-4 border-border">
+            <CardContent className="p-4">
+              <h3 className="font-semibold text-foreground">{t("description")}</h3>
+              <p className="mt-2 leading-relaxed text-muted-foreground">
+                {description}
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="mt-4 border-border">
+            <CardContent className="flex items-center gap-3 p-4">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+                <span className="text-lg font-bold text-primary">
+                  {product.sellerName.charAt(0)}
+                </span>
+              </div>
+              <div className="flex-1">
+                <p className="font-semibold text-foreground">{product.sellerName}</p>
+                <p className="text-sm text-muted-foreground">{product.sellerPhone}</p>
+              </div>
+              {product.isVerified && <BadgeCheck className="h-5 w-5 text-primary" />}
+            </CardContent>
+          </Card>
+
+          <div className="mt-4 flex gap-3">
+            <Button
+              onClick={handleCall}
+              className="flex-1 gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
+              size="lg"
+            >
+              <Phone className="h-5 w-5" />
+              {t("callSeller")}
+            </Button>
+            <Link href={`/chat/${product.sellerId}?product=${product.id}`} className="flex-1">
+              <Button
+                variant="outline"
+                className="w-full gap-2 border-primary text-primary hover:bg-primary/10"
+                size="lg"
+              >
+                <MessageCircle className="h-5 w-5" />
+                {t("chatWithSeller")}
+              </Button>
+            </Link>
+          </div>
+
+          <Button
+            variant="ghost"
+            className="mt-3 w-full gap-2 text-muted-foreground"
+            onClick={handleWhatsAppShare}
+          >
+            <Share2 className="h-4 w-4" />
+            {t("shareViaWhatsApp")}
+          </Button>
+
+          {relatedProducts.length > 0 && (
+            <section className="mt-8">
+              <h3 className="mb-3 text-lg font-semibold text-foreground">
+                {t("nearbyListings")}
+              </h3>
+              <div className="grid grid-cols-2 gap-3">
+                {relatedProducts.map((p) => (
+                  <ProductCard key={p.id} product={p} />
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      </main>
+
+      <BottomNav />
+    </div>
+  )
+}
