@@ -54,7 +54,7 @@ export default function RootLayout({
         className={`${inter.variable} ${notoArabic.variable} font-sans antialiased`}
       >
         <Providers>{children}</Providers>
-        {process.env.NODE_ENV === "production" && <Analytics />}
+        <Analytics />
       </body>
     </html>
   )
