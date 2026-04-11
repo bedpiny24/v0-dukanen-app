@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import { Inter, Noto_Sans_Arabic } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
+import { SpeedInsights } from "@vercel/speed-insights/next"
 import "./globals.css"
 import { Providers } from "./providers"
 
@@ -55,6 +56,7 @@ export default function RootLayout({
       >
         <Providers>{children}</Providers>
         {process.env.NODE_ENV === "production" && <Analytics />}
+        <SpeedInsights />
       </body>
     </html>
   )
