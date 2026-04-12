@@ -46,6 +46,8 @@ export const translations = {
     verifyOTP: "Verify OTP",
     welcomeBack: "Welcome back",
     loginToContinue: "Login to continue buying and selling",
+    createAccount: "Create Account",
+    name: "Name",
     
     // Sell
     uploadImage: "Upload Image",
@@ -134,6 +136,8 @@ export const translations = {
     verifyOTP: "تحقق من الرمز",
     welcomeBack: "مرحباً بعودتك",
     loginToContinue: "سجل الدخول للمتابعة في البيع والشراء",
+    createAccount: "إنشاء حساب",
+    name: "الاسم",
     
     // Sell
     uploadImage: "رفع صورة",
