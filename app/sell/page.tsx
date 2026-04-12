@@ -67,13 +67,9 @@ export default function SellPage() {
         neighborhood: neighborhood === "custom" ? customNeighborhood : neighborhood,
       },
       description,
-      sellerId: currentUser.id,
-      sellerName: currentUser.name,
-      sellerPhone: currentUser.phone,
-      isVerified: currentUser.isVerified,
     }
 
-    addProduct(newProduct)
+    await addProduct(newProduct)
     setIsSubmitting(false)
     router.push("/")
   }

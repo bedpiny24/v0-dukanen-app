@@ -3,22 +3,22 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
-import { ArrowLeft, ArrowRight, Phone } from "lucide-react"
+import { ArrowLeft, ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useLanguage } from "@/lib/i18n"
-import { useApp } from "@/lib/store"
+import { createClient } from "@/lib/supabase/client"
 
 export default function LoginPage() {
   const router = useRouter()
   const { t, dir, language, isHydrated } = useLanguage()
-  const { setCurrentUser } = useApp()
   const safeDir = isHydrated ? dir : "ltr"
 
   const [step, setStep] = useState<"phone" | "otp">("phone")
   const [phoneNumber, setPhoneNumber] = useState("")
   const [otp, setOtp] = useState("")
   const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState("")
 
   const BackArrow = language === "ar" ? ArrowRight : ArrowLeft
 
@@ -27,9 +27,22 @@ export default function LoginPage() {
     if (!phoneNumber) return
 
     setIsLoading(true)
-    // Simulate OTP send
-    await new Promise((resolve) => setTimeout(resolve, 1000))
+    setError("")
+    
+    const supabase = createClient()
+    const fullPhone = `+211${phoneNumber}`
+    
+    const { error } = await supabase.auth.signInWithOtp({
+      phone: fullPhone,
+    })
+
     setIsLoading(false)
+    
+    if (error) {
+      setError(language === "ar" ? "فشل إرسال الرمز" : "Failed to send code")
+      return
+    }
+    
     setStep("otp")
   }
 
@@ -38,23 +51,29 @@ export default function LoginPage() {
     if (!otp) return
 
     setIsLoading(true)
-    // Simulate OTP verification
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-
-    // Create mock user
-    setCurrentUser({
-      id: "user1",
-      name: "User",
-      phone: phoneNumber,
-      isVerified: false,
+    setError("")
+    
+    const supabase = createClient()
+    const fullPhone = `+211${phoneNumber}`
+    
+    const { error } = await supabase.auth.verifyOtp({
+      phone: fullPhone,
+      token: otp,
+      type: "sms",
     })
 
     setIsLoading(false)
+
+    if (error) {
+      setError(language === "ar" ? "رمز غير صحيح" : "Invalid code")
+      return
+    }
+
     router.push("/")
+    router.refresh()
   }
 
   const handleOTPChange = (value: string) => {
-    // Only allow numbers and limit to 6 digits
     const cleaned = value.replace(/\D/g, "").slice(0, 6)
     setOtp(cleaned)
   }
@@ -75,11 +94,11 @@ export default function LoginPage() {
 
       <main className="flex flex-1 flex-col items-center px-4 py-8">
         <Image
-          src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/copilot_image_1775780486288.jpeg-XsCfaKfJeU0v6lb1985MjJiv0ppKaa.png"
+          src="/dukanen-logo.svg"
           alt="Dukanen"
-          width={100}
-          height={100}
-          className="rounded-2xl"
+          width={160}
+          height={60}
+          className="h-14 w-auto"
         />
 
         <h2 className="mt-6 text-2xl font-bold text-foreground">
@@ -88,6 +107,12 @@ export default function LoginPage() {
         <p className="mt-2 text-center text-muted-foreground">
           {t("loginToContinue")}
         </p>
+
+        {error && (
+          <div className="mt-4 w-full max-w-sm rounded-lg bg-destructive/10 p-3 text-center text-sm text-destructive">
+            {error}
+          </div>
+        )}
 
         <div className="mt-8 w-full max-w-sm">
           {step === "phone" ? (
