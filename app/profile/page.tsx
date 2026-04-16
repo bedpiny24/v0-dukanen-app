@@ -11,6 +11,7 @@ import {
   ChevronRight,
   ChevronLeft,
   BadgeCheck,
+  LayoutDashboard,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -39,6 +40,7 @@ export default function ProfilePage() {
   const menuItems = [
     { icon: ShoppingBag, label: t("myListings"), href: "/my-listings" },
     { icon: Heart, label: t("favorites"), href: "/favorites" },
+    { icon: LayoutDashboard, label: "Admin Dashboard", href: "/admin" },
     { icon: Settings, label: t("settings"), href: "/settings" },
   ]
 

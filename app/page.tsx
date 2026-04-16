@@ -1,13 +1,12 @@
 "use client"
 
 import { useState, useMemo } from "react"
-import Image from "next/image"
-import { ChevronRight, ChevronLeft, Grid3X3, List } from "lucide-react"
+import { ChevronRight, ChevronLeft, Flame, MapPin, LayoutGrid, X } from "lucide-react"
 import { Header } from "@/components/header"
 import { BottomNav } from "@/components/bottom-nav"
 import { CategoryBar } from "@/components/category-bar"
 import { CategoryGrid } from "@/components/category-grid"
-import { ProductCard } from "@/components/product-card"
+import { ProductCard, ProductCardSkeleton } from "@/components/product-card"
 import { TrendingSection } from "@/components/trending-section"
 import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/lib/i18n"
@@ -15,7 +14,7 @@ import { useApp } from "@/lib/store"
 
 export default function HomePage() {
   const { t, dir, language, isHydrated } = useLanguage()
-  const { products, getNearbyProducts, searchProducts, getTrendingProducts } = useApp()
+  const { products, isLoading, getNearbyProducts, searchProducts, getTrendingProducts } = useApp()
   const [selectedCategory, setSelectedCategory] = useState("all")
   const [searchQuery, setSearchQuery] = useState("")
   const [showCategoryGrid, setShowCategoryGrid] = useState(false)
@@ -23,134 +22,201 @@ export default function HomePage() {
 
   const filteredProducts = useMemo(() => {
     let result = searchQuery ? searchProducts(searchQuery) : products
-
     if (selectedCategory !== "all") {
       result = result.filter((p) => p.category === selectedCategory)
     }
-
     return result
   }, [products, selectedCategory, searchQuery, searchProducts])
 
   const nearbyProducts = getNearbyProducts()
   const trendingProducts = getTrendingProducts()
+  const ChevronEnd = language === "ar" ? ChevronLeft : ChevronRight
 
-  const ChevronIcon = language === "ar" ? ChevronLeft : ChevronRight
+  const isHome = !searchQuery && selectedCategory === "all"
 
-  const handleCategorySelect = (category: string) => {
-    setSelectedCategory(category)
+  const handleCategorySelect = (cat: string) => {
+    setSelectedCategory(cat)
     setShowCategoryGrid(false)
   }
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-screen bg-background pb-24">
       <Header onSearch={setSearchQuery} />
 
-      <main className="mx-auto max-w-lg px-4 py-4" dir={safeDir}>
-        {/* Hero Logo - only show when no search */}
-        {!searchQuery && selectedCategory === "all" && (
-          <div className="mb-4 flex items-center justify-center rounded-xl bg-gradient-to-br from-primary/5 via-secondary/5 to-primary/10 py-6">
-            <Image
-              src="/dukanen-logo.svg"
-              alt="Dukanen"
-              width={180}
-              height={60}
-              className="h-auto w-44"
-              priority
-            />
+      <main className="mx-auto max-w-lg" dir={safeDir}>
+        {/* Category bar strip */}
+        <div className="sticky top-[88px] z-30 bg-background/95 px-4 py-2 shadow-sm backdrop-blur-sm">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowCategoryGrid((v) => !v)}
+              aria-label="Browse all categories"
+              className={cn(
+                "flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                showCategoryGrid
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground"
+              )}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              {language === "ar" ? "تصفح" : "Browse"}
+            </button>
+            <div className="min-w-0 flex-1">
+              <CategoryBar selected={selectedCategory} onSelect={setSelectedCategory} />
+            </div>
           </div>
-        )}
-
-        {/* Category Toggle */}
-        <div className="mb-4 flex items-center justify-between">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setShowCategoryGrid(!showCategoryGrid)}
-            className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
-          >
-            <Grid3X3 className="h-4 w-4" />
-            <span>{t("all")} {t("category")}</span>
-            <ChevronIcon className="h-4 w-4" />
-          </Button>
         </div>
 
-        {/* Category Grid (Jiji style) */}
-        {showCategoryGrid && (
-          <div className="mb-6">
-            <CategoryGrid onSelect={handleCategorySelect} />
-          </div>
-        )}
+        <div className="px-4 pt-3">
+          {/* Category Grid overlay */}
+          {showCategoryGrid && (
+            <div className="mb-4 rounded-2xl border border-border bg-card p-4 shadow-lg">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="font-semibold text-foreground">
+                  {language === "ar" ? "جميع الأقسام" : "All Categories"}
+                </h2>
+                <button
+                  onClick={() => setShowCategoryGrid(false)}
+                  className="rounded-full p-1 text-muted-foreground hover:bg-muted"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <CategoryGrid onSelect={handleCategorySelect} />
+            </div>
+          )}
 
-        {/* Category Pills */}
-        <CategoryBar selected={selectedCategory} onSelect={setSelectedCategory} />
-
-        {/* Trending Section */}
-        {!searchQuery && selectedCategory === "all" && trendingProducts.length > 0 && (
-          <TrendingSection products={trendingProducts} />
-        )}
-
-        {/* Nearby Listings */}
-        {!searchQuery && selectedCategory === "all" && nearbyProducts.length > 0 && (
-          <section className="mt-6">
+          {/* Search result header */}
+          {searchQuery && (
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-foreground">
-                {t("nearbyListings")}
-              </h2>
-              <Button variant="link" size="sm" className="text-primary">
-                {t("all")}
-                <ChevronIcon className="ms-1 h-4 w-4" />
+              <p className="text-sm text-muted-foreground">
+                <span className="font-semibold text-foreground">{filteredProducts.length}</span>{" "}
+                {language === "ar" ? `نتيجة لـ "${searchQuery}"` : `results for "${searchQuery}"`}
+              </p>
+              <Button variant="ghost" size="sm" onClick={() => setSearchQuery("")} className="h-7 px-2 text-xs">
+                {language === "ar" ? "مسح" : "Clear"}
               </Button>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              {nearbyProducts.slice(0, 4).map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* All Products / Search Results */}
-        <section className="mt-6">
-          {searchQuery && (
-            <p className="mb-3 text-sm text-muted-foreground">
-              {filteredProducts.length} {language === "ar" ? "نتيجة لـ" : "results for"} &ldquo;{searchQuery}&rdquo;
-            </p>
           )}
-          
+
+          {/* Selected category header */}
           {selectedCategory !== "all" && !searchQuery && (
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-foreground">
-                {t(selectedCategory as keyof typeof import("@/lib/i18n").translations.en)}
-              </h2>
-              <span className="text-sm text-muted-foreground">
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="h-6 w-1.5 rounded-full bg-primary" />
+                <h2 className="text-base font-bold text-foreground">
+                  {t(selectedCategory as keyof typeof import("@/lib/i18n").translations.en)}
+                </h2>
+              </div>
+              <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">
                 {filteredProducts.length} {t("ads")}
               </span>
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
-            {filteredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-
-          {filteredProducts.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-                <List className="h-8 w-8 text-muted-foreground" />
-              </div>
-              <p className="text-lg font-medium text-muted-foreground">
-                {language === "ar" ? "لا توجد منتجات" : "No products found"}
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {language === "ar" ? "جرب تعديل البحث أو الفلاتر" : "Try adjusting your search or filters"}
-              </p>
+          {/* Loading skeletons */}
+          {isLoading && (
+            <div className="grid grid-cols-2 gap-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <ProductCardSkeleton key={i} />
+              ))}
             </div>
           )}
-        </section>
+
+          {/* Home sections */}
+          {!isLoading && isHome && (
+            <>
+              {/* Trending */}
+              {trendingProducts.length > 0 && (
+                <section className="mb-6">
+                  <div className="mb-3 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Flame className="h-5 w-5 text-orange-500" />
+                      <h2 className="text-base font-bold text-foreground">{t("trending")}</h2>
+                    </div>
+                    <Button variant="ghost" size="sm" className="h-7 gap-0.5 px-2 text-xs text-primary">
+                      {language === "ar" ? "الكل" : "See all"} <ChevronEnd className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                  <TrendingSection products={trendingProducts.slice(0, 4)} />
+                </section>
+              )}
+
+              {/* Nearby */}
+              {nearbyProducts.length > 0 && (
+                <section className="mb-6">
+                  <div className="mb-3 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <MapPin className="h-5 w-5 text-primary" />
+                      <h2 className="text-base font-bold text-foreground">{t("nearbyListings")}</h2>
+                    </div>
+                    <Button variant="ghost" size="sm" className="h-7 gap-0.5 px-2 text-xs text-primary">
+                      {language === "ar" ? "الكل" : "See all"} <ChevronEnd className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    {nearbyProducts.slice(0, 6).map((p) => (
+                      <ProductCard key={p.id} product={p} />
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* All listings */}
+              <section>
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="text-base font-bold text-foreground">
+                    {language === "ar" ? "أحدث الإعلانات" : "Latest Listings"}
+                  </h2>
+                  <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">
+                    {products.length} {t("ads")}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  {products.map((p) => <ProductCard key={p.id} product={p} />)}
+                </div>
+              </section>
+            </>
+          )}
+
+          {/* Search / Category filtered results */}
+          {!isLoading && !isHome && (
+            <div className="grid grid-cols-2 gap-3">
+              {filteredProducts.map((p) => <ProductCard key={p.id} product={p} />)}
+            </div>
+          )}
+
+          {/* Empty state */}
+          {!isLoading && filteredProducts.length === 0 && !isHome && (
+            <div className="flex flex-col items-center justify-center py-16 text-center">
+              <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-muted">
+                <span className="text-4xl">🛍️</span>
+              </div>
+              <p className="text-base font-semibold text-foreground">
+                {language === "ar" ? "لا توجد نتائج" : "No results found"}
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {language === "ar"
+                  ? "جرب كلمات بحث مختلفة أو تصفح الأقسام"
+                  : "Try different keywords or browse categories"}
+              </p>
+              <Button
+                variant="outline"
+                className="mt-4"
+                onClick={() => { setSearchQuery(""); setSelectedCategory("all") }}
+              >
+                {language === "ar" ? "مسح الفلاتر" : "Clear filters"}
+              </Button>
+            </div>
+          )}
+        </div>
       </main>
 
       <BottomNav />
     </div>
   )
+}
+
+// cn helper is needed here too
+function cn(...classes: (string | boolean | undefined)[]) {
+  return classes.filter(Boolean).join(" ")
 }
