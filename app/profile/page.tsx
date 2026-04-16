@@ -38,7 +38,7 @@ export default function ProfilePage() {
 
   const menuItems = [
     { icon: ShoppingBag, label: t("myListings"), href: "/my-listings" },
-    { icon: Heart, label: t("savedItems"), href: "/saved" },
+    { icon: Heart, label: t("favorites"), href: "/favorites" },
     { icon: Settings, label: t("settings"), href: "/settings" },
   ]
 
