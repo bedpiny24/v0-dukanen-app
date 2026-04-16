@@ -329,7 +329,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }
 
   const addProduct = async (product: Omit<Product, "id" | "createdAt" | "sellerId" | "sellerName" | "sellerPhone">) => {
-    if (!currentUser) return
+    if (!currentUser) throw new Error("You must be logged in to post a listing.")
 
     const supabase = createClient()
     const { data, error } = await supabase
@@ -349,25 +349,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
       .select()
       .single()
 
-    if (!error && data) {
-      const newProduct: Product = {
-        id: data.id,
-        title: data.title,
-        titleAr: data.title_ar,
-        price: data.price,
-        image: data.image_url || "/placeholder.svg?height=300&width=300",
-        category: data.category,
-        location: { city: data.city, neighborhood: data.neighborhood || "" },
-        description: data.description || "",
-        descriptionAr: data.description_ar,
-        sellerId: currentUser.id,
-        sellerName: profile?.name || "Seller",
-        sellerPhone: profile?.phone || "",
-        isVerified: profile?.isVerified || false,
-        createdAt: new Date(data.created_at),
-      }
-      setProducts((prev) => [newProduct, ...prev])
+    if (error) throw new Error(error.message)
+
+    const newProduct: Product = {
+      id: data.id,
+      title: data.title,
+      titleAr: data.title_ar,
+      price: data.price,
+      image: data.image_url || "/placeholder.svg?height=300&width=300",
+      category: data.category,
+      location: { city: data.city, neighborhood: data.neighborhood || "" },
+      description: data.description || "",
+      descriptionAr: data.description_ar,
+      sellerId: currentUser.id,
+      sellerName: profile?.name || "Seller",
+      sellerPhone: profile?.phone || "",
+      isVerified: profile?.isVerified || false,
+      createdAt: new Date(data.created_at),
     }
+    setProducts((prev) => [newProduct, ...prev])
   }
 
   const signOut = async () => {

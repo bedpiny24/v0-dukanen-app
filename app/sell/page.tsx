@@ -58,6 +58,7 @@ export default function SellPage() {
     if (!currentUser) { router.push("/login"); return }
 
     setIsSubmitting(true)
+    setIsUploading(false)
     setUploadError(null)
 
     try {
@@ -65,8 +66,11 @@ export default function SellPage() {
 
       if (imageFile) {
         setIsUploading(true)
-        imageUrl = await uploadProductImage(imageFile, currentUser.id)
-        setIsUploading(false)
+        try {
+          imageUrl = await uploadProductImage(imageFile, currentUser.id)
+        } finally {
+          setIsUploading(false)
+        }
       }
 
       await addProduct({
@@ -84,10 +88,10 @@ export default function SellPage() {
 
       router.push("/")
     } catch (err) {
-      setUploadError(err instanceof Error ? err.message : "Upload failed")
-      setIsUploading(false)
+      setUploadError(err instanceof Error ? err.message : "Something went wrong. Please try again.")
     } finally {
       setIsSubmitting(false)
+      setIsUploading(false)
     }
   }
 
