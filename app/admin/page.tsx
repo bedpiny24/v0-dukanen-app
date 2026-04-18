@@ -39,14 +39,15 @@ const premiumColors: Record<string, string> = {
 }
 
 export default function AdminPage() {
-  const { products, currentUser, profile, isLoading } = useApp()
+  const { products, currentUser, profile } = useApp()
   const router = useRouter()
   const [tab, setTab] = useState<AdminTab>("overview")
   const [search, setSearch] = useState("")
   const [removedIds, setRemovedIds] = useState<Set<string>>(new Set())
   const [approvedIds, setApprovedIds] = useState<Set<string>>(new Set())
 
-  const isAuthResolved = !isLoading && (!currentUser || profile !== null)
+  // Auth is resolved when either there is no logged-in user, or the profile has loaded
+  const isAuthResolved = !currentUser || profile !== null
   const isAdmin = !!profile?.isAdmin
 
   useEffect(() => {
