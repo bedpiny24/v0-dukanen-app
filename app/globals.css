@@ -4,79 +4,94 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: oklch(0.98 0.005 110);
-  --foreground: oklch(0.2 0.02 120);
+  /* Brand */
+  --brand-green: #1a8a3c;
+  --brand-yellow: #f5c518;
+
+  /* Core palette */
+  --background: oklch(0.97 0.005 110);
+  --foreground: oklch(0.12 0.02 140);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.02 120);
+  --card-foreground: oklch(0.12 0.02 140);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.02 120);
-  --primary: oklch(0.5 0.18 145);
+  --popover-foreground: oklch(0.12 0.02 140);
+
+  /* Primary — deep market green */
+  --primary: oklch(0.48 0.18 148);
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.85 0.15 95);
-  --secondary-foreground: oklch(0.25 0.05 90);
-  --muted: oklch(0.95 0.01 110);
-  --muted-foreground: oklch(0.45 0.02 120);
-  --accent: oklch(0.85 0.15 95);
-  --accent-foreground: oklch(0.25 0.05 90);
-  --destructive: oklch(0.577 0.245 27.325);
+
+  /* Secondary — warm amber/yellow */
+  --secondary: oklch(0.84 0.17 88);
+  --secondary-foreground: oklch(0.20 0.06 80);
+
+  /* Neutrals */
+  --muted: oklch(0.95 0.006 110);
+  --muted-foreground: oklch(0.50 0.02 130);
+  --accent: oklch(0.93 0.012 148);
+  --accent-foreground: oklch(0.20 0.06 148);
+
+  /* Feedback */
+  --destructive: oklch(0.56 0.24 27);
   --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.9 0.02 110);
-  --input: oklch(0.92 0.01 110);
-  --ring: oklch(0.5 0.18 145);
-  --chart-1: oklch(0.5 0.18 145);
-  --chart-2: oklch(0.85 0.15 95);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
+
+  /* Surfaces */
+  --border: oklch(0.90 0.012 110);
+  --input: oklch(0.94 0.008 110);
+  --ring: oklch(0.48 0.18 148);
+
+  /* Chart */
+  --chart-1: oklch(0.48 0.18 148);
+  --chart-2: oklch(0.84 0.17 88);
+  --chart-3: oklch(0.62 0.16 220);
+  --chart-4: oklch(0.70 0.18 55);
+  --chart-5: oklch(0.60 0.22 15);
+
+  /* Sidebar — dark green panel */
+  --sidebar: oklch(0.16 0.04 148);
+  --sidebar-foreground: oklch(0.97 0.004 110);
+  --sidebar-primary: oklch(0.84 0.17 88);
+  --sidebar-primary-foreground: oklch(0.18 0.06 80);
+  --sidebar-accent: oklch(0.24 0.06 148);
+  --sidebar-accent-foreground: oklch(0.97 0.004 110);
+  --sidebar-border: oklch(0.26 0.05 148);
+  --sidebar-ring: oklch(0.48 0.18 148);
+
   --radius: 0.75rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.5 0.18 145);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
 }
 
 .dark {
-  --background: oklch(0.15 0.02 120);
-  --foreground: oklch(0.95 0.01 110);
-  --card: oklch(0.2 0.02 120);
-  --card-foreground: oklch(0.95 0.01 110);
-  --popover: oklch(0.2 0.02 120);
-  --popover-foreground: oklch(0.95 0.01 110);
-  --primary: oklch(0.55 0.18 145);
+  --background: oklch(0.11 0.02 148);
+  --foreground: oklch(0.97 0.005 110);
+  --card: oklch(0.16 0.025 148);
+  --card-foreground: oklch(0.97 0.005 110);
+  --popover: oklch(0.16 0.025 148);
+  --popover-foreground: oklch(0.97 0.005 110);
+  --primary: oklch(0.56 0.19 148);
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.75 0.12 95);
-  --secondary-foreground: oklch(0.15 0.02 90);
-  --muted: oklch(0.25 0.02 120);
-  --muted-foreground: oklch(0.65 0.02 110);
-  --accent: oklch(0.75 0.12 95);
-  --accent-foreground: oklch(0.15 0.02 90);
-  --destructive: oklch(0.5 0.2 27);
+  --secondary: oklch(0.76 0.15 88);
+  --secondary-foreground: oklch(0.14 0.06 80);
+  --muted: oklch(0.21 0.025 148);
+  --muted-foreground: oklch(0.62 0.02 130);
+  --accent: oklch(0.22 0.03 148);
+  --accent-foreground: oklch(0.97 0.005 110);
+  --destructive: oklch(0.52 0.22 27);
   --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.3 0.02 120);
-  --input: oklch(0.25 0.02 120);
-  --ring: oklch(0.55 0.18 145);
-  --chart-1: oklch(0.55 0.18 145);
-  --chart-2: oklch(0.75 0.12 95);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.269 0 0);
-  --sidebar-ring: oklch(0.439 0 0);
+  --border: oklch(0.25 0.03 148);
+  --input: oklch(0.21 0.025 148);
+  --ring: oklch(0.56 0.19 148);
+  --sidebar: oklch(0.13 0.025 148);
+  --sidebar-foreground: oklch(0.97 0.005 110);
+  --sidebar-primary: oklch(0.76 0.15 88);
+  --sidebar-primary-foreground: oklch(0.14 0.06 80);
+  --sidebar-accent: oklch(0.21 0.03 148);
+  --sidebar-accent-foreground: oklch(0.97 0.005 110);
+  --sidebar-border: oklch(0.25 0.03 148);
+  --sidebar-ring: oklch(0.56 0.19 148);
 }
 
 @theme inline {
   --font-sans: 'Inter', 'Noto Sans Arabic', sans-serif;
-  --font-mono: 'Geist Mono', 'Geist Mono Fallback';
+  --font-mono: 'Geist Mono', monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -119,36 +134,108 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    @apply bg-background;
+    scroll-behavior: smooth;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    -webkit-tap-highlight-color: transparent;
+    /* Prevent text size adjustment on iOS */
+    -webkit-text-size-adjust: 100%;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-semibold leading-tight;
+  }
+  /* Smooth focus for mobile */
+  input, textarea, select, button {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
   }
 }
 
-/* RTL Support */
+/* RTL support */
 [dir="rtl"] {
   text-align: right;
 }
-
-/* Custom scrollbar for mobile feel */
-::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+[dir="rtl"] .rtl-flip {
+  transform: scaleX(-1);
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: oklch(0.5 0.18 145 / 0.3);
-  border-radius: 4px;
-}
-
-/* Safe area insets for mobile */
+/* Safe area insets for notched phones */
 .pb-safe {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 8px);
 }
-
 .pt-safe {
   padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Thin scrollbars */
+::-webkit-scrollbar {
+  width: 3px;
+  height: 3px;
+}
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: oklch(0.48 0.18 148 / 0.2);
+  border-radius: 99px;
+}
+
+/* Hide scrollbar for category pills / horizontal scroll */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Product card image zoom */
+.product-image-zoom {
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.group:hover .product-image-zoom {
+  transform: scale(1.06);
+}
+
+/* Bottom nav active indicator */
+.nav-active-dot::after {
+  content: '';
+  display: block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: oklch(0.48 0.18 148);
+  margin: 2px auto 0;
+}
+
+/* Card ripple on tap (mobile feel) */
+.tap-highlight {
+  -webkit-tap-highlight-color: oklch(0.48 0.18 148 / 0.08);
+}
+
+/* Skeleton shimmer */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    oklch(0.93 0.006 110) 25%,
+    oklch(0.97 0.004 110) 50%,
+    oklch(0.93 0.006 110) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+  border-radius: var(--radius);
+}
+
+/* Badge pulse for "NEW" items */
+@keyframes pulse-badge {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+.badge-pulse {
+  animation: pulse-badge 2s ease-in-out infinite;
+}
+
+/* Floating sell button shadow */
+.sell-btn-shadow {
+  box-shadow: 0 4px 24px oklch(0.48 0.18 148 / 0.45);
 }

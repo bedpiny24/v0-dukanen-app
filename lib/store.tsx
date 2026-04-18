@@ -1,6 +1,12 @@
 "use client"
 
-import { createContext, useContext, useState, type ReactNode } from "react"
+import { createContext, useContext, useState, useEffect, type ReactNode } from "react"
+import { createClient } from "@/lib/supabase/client"
+import type { User as SupabaseUser } from "@supabase/supabase-js"
+import * as dbService from "@/lib/database"
+
+export type PremiumTier = "vip_gold" | "vip" | "premium" | "diamond" | "enterprise" | null
+export type ProductCondition = "new" | "used" | "refurbished"
 
 export interface Product {
   id: string
@@ -19,16 +25,10 @@ export interface Product {
   sellerName: string
   sellerPhone: string
   isVerified?: boolean
+  hasVerifiedId?: boolean
+  premiumTier?: PremiumTier
+  condition?: ProductCondition
   createdAt: Date
-}
-
-export interface ChatMessage {
-  id: string
-  senderId: string
-  receiverId: string
-  productId: string
-  message: string
-  timestamp: Date
 }
 
 export interface Conversation {
@@ -43,170 +43,192 @@ export interface Conversation {
   unreadCount: number
 }
 
-export interface User {
+export interface Profile {
   id: string
-  name: string
-  phone: string
+  name: string | null
+  phone: string | null
+  city: string
+  neighborhood: string
   isVerified: boolean
 }
-
-// Mock data
-const mockProducts: Product[] = [
-  {
-    id: "1",
-    title: "Samsung Galaxy A54",
-    titleAr: "سامسونج جالاكسي A54",
-    price: 450000,
-    image: "/placeholder.svg?height=300&width=300",
-    category: "electronics",
-    location: { city: "juba", neighborhood: "munuki" },
-    description: "Brand new Samsung Galaxy A54, 128GB, Black color. Comes with charger and case.",
-    descriptionAr: "سامسونج جالاكسي A54 جديد، 128 جيجا، لون أسود. يأتي مع شاحن وحافظة.",
-    sellerId: "seller1",
-    sellerName: "John Deng",
-    sellerPhone: "+211912345678",
-    isVerified: true,
-    createdAt: new Date("2026-04-08"),
-  },
-  {
-    id: "2",
-    title: "Fresh Vegetables Bundle",
-    titleAr: "حزمة خضروات طازجة",
-    price: 15000,
-    image: "/placeholder.svg?height=300&width=300",
-    category: "food",
-    location: { city: "juba", neighborhood: "konyoKonyo" },
-    description: "Fresh tomatoes, onions, and green peppers from the market.",
-    descriptionAr: "طماطم وبصل وفلفل أخضر طازج من السوق.",
-    sellerId: "seller2",
-    sellerName: "Mary Akol",
-    sellerPhone: "+211923456789",
-    isVerified: false,
-    createdAt: new Date("2026-04-09"),
-  },
-  {
-    id: "3",
-    title: "Traditional Dress",
-    titleAr: "فستان تقليدي",
-    price: 85000,
-    image: "/placeholder.svg?height=300&width=300",
-    category: "fashion",
-    location: { city: "juba", neighborhood: "jebel" },
-    description: "Beautiful traditional South Sudanese dress, perfect for ceremonies.",
-    descriptionAr: "فستان تقليدي جنوب سوداني جميل، مثالي للمناسبات.",
-    sellerId: "seller3",
-    sellerName: "Grace Wani",
-    sellerPhone: "+211934567890",
-    isVerified: true,
-    createdAt: new Date("2026-04-10"),
-  },
-  {
-    id: "4",
-    title: "Farming Tools Set",
-    titleAr: "مجموعة أدوات زراعية",
-    price: 120000,
-    image: "/placeholder.svg?height=300&width=300",
-    category: "agriculture",
-    location: { city: "juba", neighborhood: "gudele" },
-    description: "Complete set of farming tools including hoe, rake, and shovel.",
-    descriptionAr: "مجموعة كاملة من أدوات الزراعة تشمل معول ومشط ومجرفة.",
-    sellerId: "seller4",
-    sellerName: "Peter Lado",
-    sellerPhone: "+211945678901",
-    isVerified: false,
-    createdAt: new Date("2026-04-07"),
-  },
-  {
-    id: "5",
-    title: "Car Repair Services",
-    titleAr: "خدمات إصلاح السيارات",
-    price: 50000,
-    image: "/placeholder.svg?height=300&width=300",
-    category: "services",
-    location: { city: "juba", neighborhood: "thongpiny" },
-    description: "Professional car repair and maintenance services. All car brands.",
-    descriptionAr: "خدمات إصلاح وصيانة السيارات المحترفة. جميع الماركات.",
-    sellerId: "seller5",
-    sellerName: "James Kuol",
-    sellerPhone: "+211956789012",
-    isVerified: true,
-    createdAt: new Date("2026-04-06"),
-  },
-  {
-    id: "6",
-    title: "iPhone 14 Pro",
-    titleAr: "آيفون 14 برو",
-    price: 1200000,
-    image: "/placeholder.svg?height=300&width=300",
-    category: "electronics",
-    location: { city: "juba", neighborhood: "newSite" },
-    description: "iPhone 14 Pro, 256GB, Deep Purple. Excellent condition.",
-    descriptionAr: "آيفون 14 برو، 256 جيجا، بنفسجي غامق. حالة ممتازة.",
-    sellerId: "seller6",
-    sellerName: "David Machar",
-    sellerPhone: "+211967890123",
-    isVerified: true,
-    createdAt: new Date("2026-04-05"),
-  },
-]
-
-const mockConversations: Conversation[] = [
-  {
-    id: "conv1",
-    productId: "1",
-    productTitle: "Samsung Galaxy A54",
-    productImage: "/placeholder.svg?height=60&width=60",
-    otherUserId: "seller1",
-    otherUserName: "John Deng",
-    lastMessage: "Is this still available?",
-    lastMessageTime: new Date("2026-04-10T10:30:00"),
-    unreadCount: 2,
-  },
-  {
-    id: "conv2",
-    productId: "3",
-    productTitle: "Traditional Dress",
-    productImage: "/placeholder.svg?height=60&width=60",
-    otherUserId: "seller3",
-    otherUserName: "Grace Wani",
-    lastMessage: "Yes, I can deliver to Munuki",
-    lastMessageTime: new Date("2026-04-09T15:45:00"),
-    unreadCount: 0,
-  },
-]
 
 interface AppContextType {
   products: Product[]
   conversations: Conversation[]
-  currentUser: User | null
+  currentUser: SupabaseUser | null
+  profile: Profile | null
   selectedCity: string
   selectedNeighborhood: string
+  isLoading: boolean
+  favorites: string[]
   setSelectedCity: (city: string) => void
   setSelectedNeighborhood: (neighborhood: string) => void
-  setCurrentUser: (user: User | null) => void
-  addProduct: (product: Omit<Product, "id" | "createdAt">) => void
+  addProduct: (product: Omit<Product, "id" | "createdAt" | "sellerId" | "sellerName" | "sellerPhone">) => Promise<void>
   getProductsByCategory: (category: string) => Product[]
   getProductById: (id: string) => Product | undefined
   getNearbyProducts: () => Product[]
   searchProducts: (query: string) => Product[]
+  getTrendingProducts: () => Product[]
+  getFavoriteProducts: () => Product[]
+  toggleFavorite: (productId: string) => void
+  isFavorite: (productId: string) => boolean
+  refreshProducts: () => Promise<void>
+  signOut: () => Promise<void>
 }
 
 const AppContext = createContext<AppContextType | null>(null)
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [products, setProducts] = useState<Product[]>(mockProducts)
-  const [conversations] = useState<Conversation[]>(mockConversations)
-  const [currentUser, setCurrentUser] = useState<User | null>(null)
+  const [products, setProducts] = useState<Product[]>([])
+  const [conversations] = useState<Conversation[]>([])
+  const [currentUser, setCurrentUser] = useState<SupabaseUser | null>(null)
+  const [profile, setProfile] = useState<Profile | null>(null)
   const [selectedCity, setSelectedCity] = useState("juba")
   const [selectedNeighborhood, setSelectedNeighborhood] = useState("all")
+  const [isLoading, setIsLoading] = useState(true)
+  const [favorites, setFavorites] = useState<string[]>([])
 
-  const addProduct = (product: Omit<Product, "id" | "createdAt">) => {
-    const newProduct: Product = {
-      ...product,
-      id: Date.now().toString(),
-      createdAt: new Date(),
+  // Load favorites from localStorage
+  useEffect(() => {
+    const saved = localStorage.getItem("dukanen-favorites")
+    if (saved) {
+      try {
+        setFavorites(JSON.parse(saved))
+      } catch (error) {
+        console.error("Failed to parse favorites from localStorage:", error)
+        localStorage.removeItem("dukanen-favorites")
+      }
     }
-    setProducts((prev) => [newProduct, ...prev])
+  }, [])
+
+  useEffect(() => {
+    const supabase = createClient()
+
+    // Get initial session
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      setCurrentUser(user)
+      if (user) {
+        fetchProfile(user.id)
+      }
+    })
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        setCurrentUser(session?.user ?? null)
+        if (session?.user) {
+          await fetchProfile(session.user.id)
+        } else {
+          setProfile(null)
+        }
+      }
+    )
+
+    // Fetch products from Supabase only (no mock data)
+    fetchProducts()
+
+    return () => subscription?.unsubscribe()
+  }, [])
+
+  const fetchProfile = async (userId: string) => {
+    try {
+      const data = await dbService.fetchProfile(userId)
+      if (data) {
+        setProfile({
+          id: data.id,
+          name: data.name,
+          phone: data.phone,
+          city: data.city || "Juba",
+          neighborhood: data.neighborhood || "Jebel",
+          isVerified: data.is_verified || false,
+        })
+      }
+    } catch (error) {
+      console.error("Error fetching profile:", error)
+    }
+  }
+
+  const fetchProducts = async () => {
+    try {
+      const data = await dbService.fetchAllActiveProducts()
+      const dbProducts: Product[] = data.map((p) => ({
+        id: p.id,
+        title: p.title,
+        titleAr: p.title_ar,
+        price: Number(p.price),
+        image: p.image_url || "/placeholder.svg?height=300&width=300",
+        category: p.category,
+        location: { city: p.city || "juba", neighborhood: p.neighborhood || "" },
+        description: p.description || "",
+        descriptionAr: p.description_ar,
+        sellerId: p.user_id,
+        sellerName: p.profiles?.name || "Seller",
+        sellerPhone: p.profiles?.phone || "",
+        isVerified: p.profiles?.is_verified || false,
+        condition: (p.condition || "used") as ProductCondition,
+        createdAt: new Date(p.created_at),
+      }))
+      setProducts(dbProducts)
+    } catch (error) {
+      console.error("Error fetching products:", error)
+      setProducts([])
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const refreshProducts = async () => {
+    await fetchProducts()
+  }
+
+  const addProduct = async (product: Omit<Product, "id" | "createdAt" | "sellerId" | "sellerName" | "sellerPhone">) => {
+    if (!currentUser) throw new Error("You must be logged in to post a listing.")
+
+    try {
+      const data = await dbService.createProduct({
+        user_id: currentUser.id,
+        title: product.title,
+        title_ar: product.titleAr,
+        description: product.description,
+        description_ar: product.descriptionAr,
+        price: product.price,
+        category: product.category,
+        city: product.location.city,
+        neighborhood: product.location.neighborhood,
+        image_url: product.image,
+      })
+
+      const newProduct: Product = {
+        id: data.id,
+        title: data.title,
+        titleAr: data.title_ar,
+        price: Number(data.price),
+        image: data.image_url || "/placeholder.svg?height=300&width=300",
+        category: data.category,
+        location: { city: data.city, neighborhood: data.neighborhood || "" },
+        description: data.description || "",
+        descriptionAr: data.description_ar,
+        sellerId: currentUser.id,
+        sellerName: profile?.name || "Seller",
+        sellerPhone: profile?.phone || "",
+        isVerified: profile?.isVerified || false,
+        condition: (data.condition || "used") as ProductCondition,
+        createdAt: new Date(data.created_at),
+      }
+      setProducts((prev) => [newProduct, ...prev])
+    } catch (error) {
+      console.error("Error adding product:", error)
+      throw error
+    }
+  }
+
+  const signOut = async () => {
+    const supabase = createClient()
+    await supabase.auth.signOut()
+    setCurrentUser(null)
+    setProfile(null)
+    setProducts([])
+    setFavorites([])
   }
 
   const getProductsByCategory = (category: string) => {
@@ -219,7 +241,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }
 
   const getNearbyProducts = () => {
-    return products.filter((p) => p.location.city === selectedCity)
+    return products.filter((p) => p.location.city.toLowerCase() === selectedCity.toLowerCase())
   }
 
   const searchProducts = (query: string) => {
@@ -227,10 +249,47 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return products.filter(
       (p) =>
         p.title.toLowerCase().includes(lowerQuery) ||
-        p.description.toLowerCase().includes(lowerQuery) ||
-        (p.titleAr && p.titleAr.includes(query)) ||
-        (p.descriptionAr && p.descriptionAr.includes(query))
+        p.titleAr?.toLowerCase().includes(lowerQuery) ||
+        p.description.toLowerCase().includes(lowerQuery)
     )
+  }
+
+  const getTrendingProducts = () => {
+    // Sort by recency (trending = recently added)
+    const week = Date.now() - 7 * 24 * 60 * 60 * 1000
+    return products
+      .filter((p) => p.createdAt.getTime() > week)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, 10)
+  }
+
+  const getFavoriteProducts = () => {
+    return products.filter((p) => favorites.includes(p.id))
+  }
+
+  const toggleFavorite = (productId: string) => {
+    if (!currentUser) {
+      console.error("Must be logged in to favorite products")
+      return
+    }
+
+    const newFavorites = favorites.includes(productId)
+      ? favorites.filter((id) => id !== productId)
+      : [...favorites, productId]
+
+    setFavorites(newFavorites)
+    localStorage.setItem("dukanen-favorites", JSON.stringify(newFavorites))
+
+    // Sync with Supabase
+    if (favorites.includes(productId)) {
+      dbService.removeFavorite(currentUser.id, productId).catch((err) => console.error("Error removing favorite:", err))
+    } else {
+      dbService.addFavorite(currentUser.id, productId).catch((err) => console.error("Error adding favorite:", err))
+    }
+  }
+
+  const isFavorite = (productId: string) => {
+    return favorites.includes(productId)
   }
 
   return (
@@ -239,16 +298,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
         products,
         conversations,
         currentUser,
+        profile,
         selectedCity,
         selectedNeighborhood,
+        isLoading,
+        favorites,
         setSelectedCity,
         setSelectedNeighborhood,
-        setCurrentUser,
         addProduct,
         getProductsByCategory,
         getProductById,
         getNearbyProducts,
         searchProducts,
+        getTrendingProducts,
+        getFavoriteProducts,
+        toggleFavorite,
+        isFavorite,
+        refreshProducts,
+        signOut,
       }}
     >
       {children}

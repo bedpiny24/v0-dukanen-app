@@ -11,6 +11,7 @@ import {
   ChevronRight,
   ChevronLeft,
   BadgeCheck,
+  LayoutDashboard,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -27,18 +28,19 @@ import { useApp } from "@/lib/store"
 
 export default function ProfilePage() {
   const { t, dir, language, setLanguage, isHydrated } = useLanguage()
-  const { currentUser, setCurrentUser } = useApp()
+  const { currentUser, profile, signOut } = useApp()
   const safeDir = isHydrated ? dir : "ltr"
 
   const ChevronIcon = language === "ar" ? ChevronLeft : ChevronRight
 
-  const handleLogout = () => {
-    setCurrentUser(null)
+  const handleLogout = async () => {
+    await signOut()
   }
 
   const menuItems = [
     { icon: ShoppingBag, label: t("myListings"), href: "/my-listings" },
-    { icon: Heart, label: t("savedItems"), href: "/saved" },
+    { icon: Heart, label: t("favorites"), href: "/favorites" },
+    { icon: LayoutDashboard, label: "Admin Dashboard", href: "/admin" },
     { icon: Settings, label: t("settings"), href: "/settings" },
   ]
 
@@ -54,19 +56,19 @@ export default function ProfilePage() {
             <CardContent className="flex items-center gap-4 p-4">
               <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
                 <span className="text-2xl font-bold text-primary">
-                  {currentUser.name.charAt(0)}
+                  {(profile?.name || currentUser.phone || "U").charAt(0).toUpperCase()}
                 </span>
               </div>
               <div className="flex-1">
                 <div className="flex items-center gap-2">
                   <h2 className="text-lg font-semibold text-foreground">
-                    {currentUser.name}
+                    {profile?.name || currentUser.phone || t("profile")}
                   </h2>
-                  {currentUser.isVerified && (
+                  {profile?.isVerified && (
                     <BadgeCheck className="h-5 w-5 text-primary" />
                   )}
                 </div>
-                <p className="text-sm text-muted-foreground">{currentUser.phone}</p>
+                <p className="text-sm text-muted-foreground">{currentUser.phone || currentUser.email}</p>
               </div>
               <Link href="/edit-profile">
                 <Button variant="outline" size="sm">

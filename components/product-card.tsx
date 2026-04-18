@@ -1,60 +1,181 @@
 "use client"
 
+import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { MapPin, BadgeCheck } from "lucide-react"
-import { Card, CardContent } from "@/components/ui/card"
-import { useLanguage } from "@/lib/i18n"
-import type { Product } from "@/lib/store"
+import { MapPin, BadgeCheck, Heart, Crown, Star, Shield, Clock } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
+import { useLanguage, type TranslationKey } from "@/lib/i18n"
+import { useApp, type Product, type PremiumTier } from "@/lib/store"
+import { cn } from "@/lib/utils"
 
 interface ProductCardProps {
   product: Product
+  showFavorite?: boolean
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+const premiumConfig: Record<Exclude<PremiumTier, null>, { label: string; bg: string; icon: typeof Crown }> = {
+  vip_gold:   { label: "VIP GOLD",   bg: "bg-amber-500",   icon: Crown  },
+  diamond:    { label: "DIAMOND",    bg: "bg-cyan-500",     icon: Star   },
+  vip:        { label: "VIP",        bg: "bg-purple-600",   icon: Star   },
+  enterprise: { label: "ENTERPRISE", bg: "bg-emerald-700",  icon: Shield },
+  premium:    { label: "PREMIUM",    bg: "bg-blue-600",     icon: Star   },
+}
+
+const conditionConfig = {
+  new:          { en: "New",    ar: "جديد",    cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400" },
+  used:         { en: "Used",   ar: "مستعمل", cls: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300" },
+  refurbished:  { en: "Refurb", ar: "مجدد",   cls: "bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-400" },
+}
+
+function timeAgo(date: Date, lang: string): string {
+  const diff = Math.floor((Date.now() - date.getTime()) / 1000)
+  if (diff < 60)   return lang === "ar" ? "الآن"       : "Just now"
+  if (diff < 3600) return lang === "ar" ? `${Math.floor(diff/60)} د`  : `${Math.floor(diff/60)}m`
+  if (diff < 86400)return lang === "ar" ? `${Math.floor(diff/3600)} س` : `${Math.floor(diff/3600)}h`
+  return lang === "ar" ? `${Math.floor(diff/86400)} ي`  : `${Math.floor(diff/86400)}d`
+}
+
+export function ProductCard({ product, showFavorite = true }: ProductCardProps) {
   const { language, t, dir, isHydrated } = useLanguage()
+  const { toggleFavorite, isFavorite } = useApp()
+  const [imgLoaded, setImgLoaded] = useState(false)
   const safeDir = isHydrated ? dir : "ltr"
 
-  const title = language === "ar" && product.titleAr ? product.titleAr : product.title
-  const cityName = t(product.location.city as keyof typeof import("@/lib/i18n").translations.en)
-  const neighborhoodName = t(product.location.neighborhood as keyof typeof import("@/lib/i18n").translations.en)
+  const title      = language === "ar" && product.titleAr ? product.titleAr : product.title
+  const cityLabel  = t(product.location.city as TranslationKey)
+  const nbLabel    = product.location.neighborhood
+    ? t(product.location.neighborhood as TranslationKey)
+    : ""
+  const location   = nbLabel ? `${nbLabel}, ${cityLabel}` : cityLabel
 
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat(language === "ar" ? "ar-SD" : "en-SS").format(price)
+  const formatPrice = (n: number) =>
+    new Intl.NumberFormat(language === "ar" ? "ar-SD" : "en-SS").format(n)
+
+  const fav      = isFavorite(product.id)
+  const tier     = product.premiumTier
+  const premium  = tier ? premiumConfig[tier] : null
+  const PIcon    = premium?.icon
+  const cond     = product.condition ? conditionConfig[product.condition] : null
+
+  const onHeart = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    toggleFavorite(product.id)
   }
 
   return (
-    <Link href={`/product/${product.id}`}>
-      <Card className="overflow-hidden border-border bg-card transition-shadow hover:shadow-md">
-        <div className="relative aspect-square">
+    <Link href={`/product/${product.id}`} className="tap-highlight block">
+      <article className={cn(
+        "group relative overflow-hidden rounded-xl border bg-card text-card-foreground transition-all duration-200",
+        "hover:shadow-md active:scale-[0.98]",
+        tier === "vip_gold" || tier === "diamond"
+          ? "border-amber-300/60 ring-1 ring-amber-200/50"
+          : "border-border"
+      )}>
+        {/* Image */}
+        <div className="relative aspect-square overflow-hidden bg-muted">
+          {!imgLoaded && <div className="skeleton absolute inset-0" />}
           <Image
             src={product.image}
             alt={title}
             fill
-            className="object-cover"
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            className={cn(
+              "product-image-zoom object-cover transition-opacity duration-300",
+              imgLoaded ? "opacity-100" : "opacity-0"
+            )}
+            sizes="(max-width: 640px) 50vw, 33vw"
+            onLoad={() => setImgLoaded(true)}
           />
+
+          {/* Favorite */}
+          {showFavorite && (
+            <button
+              onClick={onHeart}
+              aria-label={fav ? t("removeFromFavorites") : t("addToFavorites")}
+              className={cn(
+                "absolute end-2 top-2 flex h-8 w-8 items-center justify-center rounded-full shadow-sm",
+                "bg-white/80 backdrop-blur-sm transition-all active:scale-90",
+                fav ? "bg-red-50" : ""
+              )}
+            >
+              <Heart className={cn(
+                "h-4 w-4 transition-colors",
+                fav ? "fill-red-500 text-red-500" : "text-gray-500"
+              )} />
+            </button>
+          )}
+
+          {/* Verified seller dot */}
           {product.isVerified && (
-            <div className="absolute top-2 end-2 rounded-full bg-primary p-1">
-              <BadgeCheck className="h-4 w-4 text-primary-foreground" />
-            </div>
+            <span className="absolute start-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary shadow">
+              <BadgeCheck className="h-3.5 w-3.5 text-primary-foreground" />
+            </span>
+          )}
+
+          {/* Premium badge ribbon */}
+          {premium && PIcon && (
+            <span className={cn(
+              "absolute bottom-2 start-2 flex items-center gap-0.5 rounded-sm px-1.5 py-0.5",
+              "text-[10px] font-bold text-white shadow",
+              premium.bg
+            )}>
+              <PIcon className="h-2.5 w-2.5" />
+              {premium.label}
+            </span>
+          )}
+
+          {/* Condition chip */}
+          {cond && (
+            <span className={cn(
+              "absolute bottom-2 end-2 rounded-sm px-1.5 py-0.5 text-[10px] font-semibold",
+              cond.cls
+            )}>
+              {language === "ar" ? cond.ar : cond.en}
+            </span>
           )}
         </div>
-        <CardContent className="p-3" dir={safeDir}>
-          <h3 className="line-clamp-1 text-sm font-medium text-card-foreground">
+
+        {/* Info */}
+        <div className="p-2.5" dir={safeDir}>
+          {/* Price */}
+          <p className="text-[15px] font-bold leading-tight text-primary">
+            {formatPrice(product.price)}
+            <span className="ms-0.5 text-xs font-semibold text-primary/80">{t("currency")}</span>
+          </p>
+
+          {/* Title */}
+          <h3 className="mt-0.5 line-clamp-2 text-xs font-medium leading-snug text-foreground">
             {title}
           </h3>
-          <p className="mt-1 text-base font-bold text-primary">
-            {formatPrice(product.price)} {t("currency")}
-          </p>
-          <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
-            <MapPin className="h-3 w-3 shrink-0" />
-            <span className="line-clamp-1">
-              {neighborhoodName}, {cityName}
+
+          {/* Location + Time */}
+          <div className="mt-1.5 flex items-center justify-between gap-1">
+            <span className="flex min-w-0 items-center gap-0.5 text-[10px] text-muted-foreground">
+              <MapPin className="h-3 w-3 shrink-0" />
+              <span className="truncate">{location}</span>
+            </span>
+            <span className="flex shrink-0 items-center gap-0.5 text-[10px] text-muted-foreground">
+              <Clock className="h-2.5 w-2.5" />
+              {timeAgo(product.createdAt, language)}
             </span>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </article>
     </Link>
+  )
+}
+
+/* Skeleton card for loading state */
+export function ProductCardSkeleton() {
+  return (
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="skeleton aspect-square" />
+      <div className="space-y-2 p-2.5">
+        <div className="skeleton h-4 w-2/3 rounded" />
+        <div className="skeleton h-3 w-full rounded" />
+        <div className="skeleton h-3 w-1/2 rounded" />
+      </div>
+    </div>
   )
 }

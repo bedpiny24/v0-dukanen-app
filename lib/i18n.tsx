@@ -19,6 +19,7 @@ export const translations = {
     addProduct: "Add Product",
     category: "Category",
     description: "Description",
+    filter: "Filter",
     
     // Categories
     electronics: "Electronics",
@@ -27,6 +28,24 @@ export const translations = {
     agriculture: "Agriculture",
     services: "Services",
     all: "All",
+    vehicles: "Vehicles",
+    property: "Property",
+    health: "Health & Beauty",
+    jobs: "Jobs",
+    babies: "Babies & Kids",
+    pets: "Animals & Pets",
+    construction: "Repair & Construction",
+    ads: "ads",
+    trending: "Trending",
+    favorites: "Favorites",
+    addToFavorites: "Add to Favorites",
+    removeFromFavorites: "Remove from Favorites",
+    condition: "Condition",
+    brandNew: "Brand New",
+    used: "Used",
+    refurbished: "Refurbished",
+    verifiedId: "Verified ID",
+    premiumSeller: "Premium Seller",
     
     // Product
     contactSeller: "Contact Seller",
@@ -46,6 +65,8 @@ export const translations = {
     verifyOTP: "Verify OTP",
     welcomeBack: "Welcome back",
     loginToContinue: "Login to continue buying and selling",
+    createAccount: "Create Account",
+    name: "Name",
     
     // Sell
     uploadImage: "Upload Image",
@@ -107,6 +128,7 @@ export const translations = {
     addProduct: "إضافة منتج",
     category: "الفئة",
     description: "الوصف",
+    filter: "تصفية",
     
     // Categories
     electronics: "إلكترونيات",
@@ -115,6 +137,24 @@ export const translations = {
     agriculture: "زراعة",
     services: "خدمات",
     all: "الكل",
+    vehicles: "مركبات",
+    property: "عقارات",
+    health: "صحة وجمال",
+    jobs: "وظائف",
+    babies: "أطفال ورضع",
+    pets: "حيوانات أليفة",
+    construction: "إصلاح وبناء",
+    ads: "إعلان",
+    trending: "الأكثر رواجاً",
+    favorites: "المفضلة",
+    addToFavorites: "أضف للمفضلة",
+    removeFromFavorites: "إزالة من المفضلة",
+    condition: "الحالة",
+    brandNew: "جديد",
+    used: "مستعمل",
+    refurbished: "مجدد",
+    verifiedId: "هوية موثقة",
+    premiumSeller: "بائع مميز",
     
     // Product
     contactSeller: "تواصل مع البائع",
@@ -134,6 +174,8 @@ export const translations = {
     verifyOTP: "تحقق من الرمز",
     welcomeBack: "مرحباً بعودتك",
     loginToContinue: "سجل الدخول للمتابعة في البيع والشراء",
+    createAccount: "إنشاء حساب",
+    name: "الاسم",
     
     // Sell
     uploadImage: "رفع صورة",
@@ -183,7 +225,7 @@ export const translations = {
   },
 } as const
 
-type TranslationKey = keyof typeof translations.en
+export type TranslationKey = keyof typeof translations.en
 
 interface LanguageContextType {
   language: Language

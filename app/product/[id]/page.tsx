@@ -1,6 +1,6 @@
 "use client"
 
-import { use } from "react"
+import { use, useEffect } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -12,13 +12,16 @@ import {
   Share2,
   MapPin,
   BadgeCheck,
+  Eye,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { BottomNav } from "@/components/bottom-nav"
 import { ProductCard } from "@/components/product-card"
-import { useLanguage } from "@/lib/i18n"
+import { useLanguage, type TranslationKey } from "@/lib/i18n"
 import { useApp } from "@/lib/store"
+import { addRecentlyViewed } from "@/lib/recently-viewed"
+import * as dbService from "@/lib/database"
 
 export default function ProductPage({
   params,
@@ -33,10 +36,21 @@ export default function ProductPage({
 
   const product = getProductById(id)
 
+  // Track product view
+  useEffect(() => {
+    if (product) {
+      addRecentlyViewed(product.id)
+      // Optionally track in database
+      dbService.updateProductViews(product.id).catch(() => {
+        // Silently fail - don't disrupt user experience
+      })
+    }
+  }, [product, id])
+
   if (!product) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <p>Product not found</p>
+        <p>{language === "ar" ? "المنتج غير موجود" : "Product not found"}</p>
       </div>
     )
   }
@@ -46,9 +60,9 @@ export default function ProductPage({
     language === "ar" && product.descriptionAr
       ? product.descriptionAr
       : product.description
-  const cityName = t(product.location.city as keyof typeof import("@/lib/i18n").translations.en)
+  const cityName = t(product.location.city as TranslationKey)
   const neighborhoodName = t(
-    product.location.neighborhood as keyof typeof import("@/lib/i18n").translations.en
+    product.location.neighborhood as TranslationKey
   )
 
   const formatPrice = (price: number) => {
