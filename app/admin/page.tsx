@@ -1,17 +1,16 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import {
   LayoutDashboard,
   Package,
   Users,
   ShieldCheck,
   TrendingUp,
-  AlertTriangle,
   CheckCircle,
-  XCircle,
   Eye,
   Trash2,
   Crown,
@@ -21,6 +20,7 @@ import {
   Search,
   Filter,
   BarChart3,
+  Lock,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -39,11 +39,50 @@ const premiumColors: Record<string, string> = {
 }
 
 export default function AdminPage() {
-  const { products, currentUser } = useApp()
+  const { products, currentUser, profile, isLoading } = useApp()
+  const router = useRouter()
   const [tab, setTab] = useState<AdminTab>("overview")
   const [search, setSearch] = useState("")
   const [removedIds, setRemovedIds] = useState<Set<string>>(new Set())
   const [approvedIds, setApprovedIds] = useState<Set<string>>(new Set())
+
+  const isAuthResolved = !isLoading && (!currentUser || profile !== null)
+  const isAdmin = !!profile?.isAdmin
+
+  useEffect(() => {
+    if (isAuthResolved && !isAdmin) {
+      const timer = setTimeout(() => router.replace("/"), 1200)
+      return () => clearTimeout(timer)
+    }
+  }, [isAuthResolved, isAdmin, router])
+
+  if (!isAuthResolved) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-muted">
+        <div className="flex items-center gap-3 text-muted-foreground">
+          <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          <span className="text-sm">Loading...</span>
+        </div>
+      </div>
+    )
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-muted px-6 text-center">
+        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+          <Lock className="h-6 w-6" />
+        </div>
+        <h1 className="text-lg font-semibold text-foreground">Admins only</h1>
+        <p className="max-w-sm text-sm text-muted-foreground">
+          You don&apos;t have access to the marketplace insights dashboard. Redirecting you back to the marketplace...
+        </p>
+        <Link href="/">
+          <Button size="sm" className="mt-2 rounded-full">Go home</Button>
+        </Link>
+      </div>
+    )
+  }
 
   const visibleProducts = products.filter((p) => !removedIds.has(p.id))
   const filtered = visibleProducts.filter((p) =>

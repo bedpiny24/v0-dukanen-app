@@ -50,6 +50,7 @@ export interface Profile {
   city: string
   neighborhood: string
   isVerified: boolean
+  isAdmin: boolean
 }
 
 interface AppContextType {
@@ -141,6 +142,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           city: data.city || "Juba",
           neighborhood: data.neighborhood || "Jebel",
           isVerified: data.is_verified || false,
+          isAdmin: data.is_admin || false,
         })
       }
     } catch (error) {
