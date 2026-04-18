@@ -1,49 +1,108 @@
 "use client"
 
-import { useState, useMemo } from "react"
-import { ChevronRight, ChevronLeft, Flame, MapPin, LayoutGrid, X } from "lucide-react"
+import { useState, useMemo, useEffect } from "react"
+import { ChevronRight, ChevronLeft, Flame, MapPin, LayoutGrid, X, Eye, TrendingUp, Clock, Package } from "lucide-react"
 import { Header } from "@/components/header"
 import { BottomNav } from "@/components/bottom-nav"
 import { CategoryBar } from "@/components/category-bar"
 import { CategoryGrid } from "@/components/category-grid"
 import { ProductCard, ProductCardSkeleton } from "@/components/product-card"
 import { TrendingSection } from "@/components/trending-section"
+import { AdvancedFilters, type ProductFilters } from "@/components/advanced-filters"
+import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
-import { useLanguage } from "@/lib/i18n"
+import { useLanguage, type TranslationKey } from "@/lib/i18n"
 import { useApp } from "@/lib/store"
+import { cn } from "@/lib/utils"
+import { getRecentlyViewed } from "@/lib/recently-viewed"
 
 export default function HomePage() {
   const { t, dir, language, isHydrated } = useLanguage()
-  const { products, isLoading, getNearbyProducts, searchProducts, getTrendingProducts } = useApp()
+  const { products, isLoading, getNearbyProducts, searchProducts, getTrendingProducts, getProductById } = useApp()
   const [selectedCategory, setSelectedCategory] = useState("all")
   const [searchQuery, setSearchQuery] = useState("")
   const [showCategoryGrid, setShowCategoryGrid] = useState(false)
+  const [filters, setFilters] = useState<ProductFilters>({})
+  const [recentlyViewed, setRecentlyViewed] = useState<any[]>([])
   const safeDir = isHydrated ? dir : "ltr"
+
+  // Load recently viewed products
+  useEffect(() => {
+    const viewedIds = getRecentlyViewed()
+    const viewed = viewedIds
+      .map((id) => getProductById(id))
+      .filter(Boolean)
+      .slice(0, 4)
+    setRecentlyViewed(viewed)
+  }, [getProductById])
 
   const filteredProducts = useMemo(() => {
     let result = searchQuery ? searchProducts(searchQuery) : products
+
     if (selectedCategory !== "all") {
       result = result.filter((p) => p.category === selectedCategory)
     }
+
+    // Apply advanced filters
+    if (filters.priceMin !== undefined) {
+      result = result.filter((p) => p.price >= filters.priceMin!)
+    }
+    if (filters.priceMax !== undefined) {
+      result = result.filter((p) => p.price <= filters.priceMax!)
+    }
+    if (filters.condition && filters.condition.length > 0) {
+      result = result.filter((p) => filters.condition!.includes(p.condition || "used"))
+    }
+    if (filters.verified) {
+      result = result.filter((p) => p.isVerified)
+    }
+
     return result
-  }, [products, selectedCategory, searchQuery, searchProducts])
+  }, [products, selectedCategory, searchQuery, searchProducts, filters])
 
   const nearbyProducts = getNearbyProducts()
   const trendingProducts = getTrendingProducts()
   const ChevronEnd = language === "ar" ? ChevronLeft : ChevronRight
 
   const isHome = !searchQuery && selectedCategory === "all"
+  const hasActiveFilters = Object.keys(filters).length > 0
 
   const handleCategorySelect = (cat: string) => {
     setSelectedCategory(cat)
     setShowCategoryGrid(false)
   }
 
+  // Marketplace statistics
+  const stats = [
+    { label: language === "ar" ? "منتجات" : "Products", value: products.length, icon: Package },
+    { label: language === "ar" ? "عروضنا" : "Trending", value: trendingProducts.length, icon: TrendingUp },
+    { label: language === "ar" ? "جديد اليوم" : "Today", value: products.filter((p) => {
+      const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000)
+      return new Date(p.createdAt) > dayAgo
+    }).length, icon: Clock },
+  ]
+
   return (
     <div className="min-h-screen bg-background pb-24">
       <Header onSearch={setSearchQuery} />
 
       <main className="mx-auto max-w-lg" dir={safeDir}>
+        {/* MARKETPLACE STATS BANNER */}
+        {isHome && (
+          <div className="grid grid-cols-3 gap-2 bg-gradient-to-r from-primary/10 to-primary/5 p-4">
+            {stats.map((stat) => {
+              const Icon = stat.icon
+              return (
+                <div key={stat.label} className="flex flex-col items-center gap-1 rounded-lg bg-white/50 p-3">
+                  <Icon className="h-5 w-5 text-primary" />
+                  <span className="text-2xl font-bold text-foreground">{stat.value}</span>
+                  <span className="text-xs text-muted-foreground">{stat.label}</span>
+                </div>
+              )
+            })}
+          </div>
+        )}
+
         {/* Category bar strip */}
         <div className="sticky top-[88px] z-30 bg-background/95 px-4 py-2 shadow-sm backdrop-blur-sm">
           <div className="flex items-center gap-2">
@@ -63,6 +122,12 @@ export default function HomePage() {
             <div className="min-w-0 flex-1">
               <CategoryBar selected={selectedCategory} onSelect={setSelectedCategory} />
             </div>
+            {/* Advanced filters button */}
+            {!isHome && (
+              <div className="shrink-0">
+                <AdvancedFilters onFiltersChange={setFilters} language={language as any} />
+              </div>
+            )}
           </div>
         </div>
 
@@ -85,6 +150,21 @@ export default function HomePage() {
             </div>
           )}
 
+          {/* Active filters indicator */}
+          {hasActiveFilters && (
+            <div className="mb-3 flex items-center justify-between rounded-lg bg-blue-50 p-3 text-sm">
+              <span className="text-blue-900">
+                {language === "ar" ? "المرشحات نشطة" : "Filters active"}
+              </span>
+              <button
+                onClick={() => setFilters({})}
+                className="text-xs text-blue-600 hover:text-blue-800 font-semibold"
+              >
+                {language === "ar" ? "إزالة" : "Clear"}
+              </button>
+            </div>
+          )}
+
           {/* Search result header */}
           {searchQuery && (
             <div className="mb-3 flex items-center justify-between">
@@ -104,7 +184,7 @@ export default function HomePage() {
               <div className="flex items-center gap-2">
                 <span className="h-6 w-1.5 rounded-full bg-primary" />
                 <h2 className="text-base font-bold text-foreground">
-                  {t(selectedCategory as keyof typeof import("@/lib/i18n").translations.en)}
+                  {t(selectedCategory as TranslationKey)}
                 </h2>
               </div>
               <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">
@@ -125,6 +205,25 @@ export default function HomePage() {
           {/* Home sections */}
           {!isLoading && isHome && (
             <>
+              {/* Recently Viewed */}
+              {recentlyViewed.length > 0 && (
+                <section className="mb-6">
+                  <div className="mb-3 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Eye className="h-5 w-5 text-amber-500" />
+                      <h2 className="text-base font-bold text-foreground">
+                        {language === "ar" ? "شاهدت مؤخراً" : "Recently Viewed"}
+                      </h2>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    {recentlyViewed.map((p) => (
+                      <ProductCard key={p.id} product={p} />
+                    ))}
+                  </div>
+                </section>
+              )}
+
               {/* Trending */}
               {trendingProducts.length > 0 && (
                 <section className="mb-6">
@@ -171,42 +270,32 @@ export default function HomePage() {
                     {products.length} {t("ads")}
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  {products.map((p) => <ProductCard key={p.id} product={p} />)}
-                </div>
+                {products.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-3">
+                    {products.map((p) => (
+                      <ProductCard key={p.id} product={p} />
+                    ))}
+                  </div>
+                ) : (
+                  <EmptyState type="products" language={language as any} />
+                )}
               </section>
             </>
           )}
 
           {/* Search / Category filtered results */}
           {!isLoading && !isHome && (
-            <div className="grid grid-cols-2 gap-3">
-              {filteredProducts.map((p) => <ProductCard key={p.id} product={p} />)}
-            </div>
-          )}
-
-          {/* Empty state */}
-          {!isLoading && filteredProducts.length === 0 && !isHome && (
-            <div className="flex flex-col items-center justify-center py-16 text-center">
-              <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-muted">
-                <span className="text-4xl">🛍️</span>
-              </div>
-              <p className="text-base font-semibold text-foreground">
-                {language === "ar" ? "لا توجد نتائج" : "No results found"}
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {language === "ar"
-                  ? "جرب كلمات بحث مختلفة أو تصفح الأقسام"
-                  : "Try different keywords or browse categories"}
-              </p>
-              <Button
-                variant="outline"
-                className="mt-4"
-                onClick={() => { setSearchQuery(""); setSelectedCategory("all") }}
-              >
-                {language === "ar" ? "مسح الفلاتر" : "Clear filters"}
-              </Button>
-            </div>
+            <>
+              {filteredProducts.length > 0 ? (
+                <div className="grid grid-cols-2 gap-3">
+                  {filteredProducts.map((p) => (
+                    <ProductCard key={p.id} product={p} />
+                  ))}
+                </div>
+              ) : (
+                <EmptyState type="products" language={language as any} />
+              )}
+            </>
           )}
         </div>
       </main>
@@ -214,9 +303,4 @@ export default function HomePage() {
       <BottomNav />
     </div>
   )
-}
-
-// cn helper is needed here too
-function cn(...classes: (string | boolean | undefined)[]) {
-  return classes.filter(Boolean).join(" ")
 }

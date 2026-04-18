@@ -19,6 +19,7 @@ export const translations = {
     addProduct: "Add Product",
     category: "Category",
     description: "Description",
+    filter: "Filter",
     
     // Categories
     electronics: "Electronics",
@@ -127,6 +128,7 @@ export const translations = {
     addProduct: "إضافة منتج",
     category: "الفئة",
     description: "الوصف",
+    filter: "تصفية",
     
     // Categories
     electronics: "إلكترونيات",
@@ -223,7 +225,7 @@ export const translations = {
   },
 } as const
 
-type TranslationKey = keyof typeof translations.en
+export type TranslationKey = keyof typeof translations.en
 
 interface LanguageContextType {
   language: Language

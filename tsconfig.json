@@ -5,6 +5,7 @@
       "dom.iterable",
       "esnext"
     ],
+    "types": ["jest", "@testing-library/jest-dom"],
     "allowJs": true,
     "target": "ES6",
     "skipLibCheck": true,
@@ -36,6 +37,11 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "__tests__",
+    "e2e",
+    "playwright.config.ts",
+    "lib/test-utils.tsx",
+    "lib/sentry.ts"
   ]
 }

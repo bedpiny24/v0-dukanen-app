@@ -15,7 +15,7 @@ import {
   PawPrint,
   Hammer
 } from "lucide-react"
-import { useLanguage } from "@/lib/i18n"
+import { useLanguage, type TranslationKey } from "@/lib/i18n"
 import { useApp } from "@/lib/store"
 
 const categoryData = [
@@ -55,7 +55,7 @@ export function CategoryGrid({ onSelect }: CategoryGridProps) {
       {categoryData.map((category) => {
         const Icon = category.icon
         const count = getCategoryCount(category.key)
-        const label = t(category.key as keyof typeof import("@/lib/i18n").translations.en) || category.key
+        const label = t(category.key as TranslationKey) || category.key
         
         return (
           <button

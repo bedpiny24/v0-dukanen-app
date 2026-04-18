@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
-import { ArrowLeft, ArrowRight, Camera, X, Loader2 } from "lucide-react"
+import { ArrowLeft, ArrowRight, Camera, X, Loader2, AlertCircle, CheckCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -18,6 +18,8 @@ import { BottomNav } from "@/components/bottom-nav"
 import { useLanguage } from "@/lib/i18n"
 import { useApp, cities, neighborhoods, categories } from "@/lib/store"
 import { uploadProductImage } from "@/lib/upload"
+import { validators } from "@/lib/validation"
+import { toast } from "sonner"
 
 export default function SellPage() {
   const router = useRouter()
@@ -38,12 +40,26 @@ export default function SellPage() {
   const [isUploading, setIsUploading] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
+  
+  // Validation states
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const titleError = validators.title(title)
+  const descError = validators.description(description)
+  const priceError = validators.price(price)
+  const imageError = validators.imageFile(imageFile)
 
   const BackArrow = language === "ar" ? ArrowRight : ArrowLeft
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
+
+    const validation = validators.imageFile(file)
+    if (!validation.valid) {
+      setUploadError(validation.error ?? null)
+      toast.error(validation.error)
+      return
+    }
 
     // Preview
     const reader = new FileReader()
@@ -55,7 +71,25 @@ export default function SellPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!currentUser) { router.push("/login"); return }
+    if (!currentUser) {
+      router.push("/login")
+      return
+    }
+
+    // Validate all fields
+    const newErrors: Record<string, string> = {}
+    if (!titleError.valid) newErrors.title = titleError.error || "Invalid title"
+    if (!descError.valid) newErrors.description = descError.error || "Invalid description"
+    if (!priceError.valid) newErrors.price = priceError.error || "Invalid price"
+    if (!imageError.valid) newErrors.image = imageError.error || "Invalid image"
+    if (!category) newErrors.category = "Please select a category"
+    if (!neighborhood && !customNeighborhood) newErrors.neighborhood = "Please select or enter a neighborhood"
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors)
+      toast.error("Please fix all errors before submitting")
+      return
+    }
 
     setIsSubmitting(true)
     setIsUploading(false)
@@ -86,9 +120,12 @@ export default function SellPage() {
         description,
       })
 
+      toast.success("Listing published successfully!")
       router.push("/")
     } catch (err) {
-      setUploadError(err instanceof Error ? err.message : "Something went wrong. Please try again.")
+      const errorMsg = err instanceof Error ? err.message : "Something went wrong. Please try again."
+      setUploadError(errorMsg)
+      toast.error(errorMsg)
     } finally {
       setIsSubmitting(false)
       setIsUploading(false)
@@ -157,40 +194,86 @@ export default function SellPage() {
 
           {/* Title */}
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium">{t("productTitle")}</label>
+            <div className="flex items-center justify-between">
+              <label htmlFor="product-title" className="text-sm font-medium">
+                {t("productTitle")}
+              </label>
+              <span className={`text-xs ${title.length > 90 ? "text-destructive" : "text-muted-foreground"}`}>
+                {title.length}/100
+              </span>
+            </div>
             <Input
+              id="product-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={t("productTitle")}
               required
-              className="h-12 text-base"
+              maxLength={100}
+              aria-label={t("productTitle")}
+              aria-describedby={errors.title ? "title-error" : undefined}
+              className={`h-12 text-base ${!titleError.valid && title ? "border-destructive" : ""}`}
             />
+            {!titleError.valid && title && (
+              <p id="title-error" className="flex items-center gap-1 text-sm text-destructive">
+                <AlertCircle className="h-4 w-4" />
+                {titleError.error}
+              </p>
+            )}
           </div>
 
           {/* Description */}
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium">{t("description")}</label>
+            <div className="flex items-center justify-between">
+              <label htmlFor="product-description" className="text-sm font-medium">
+                {t("description")}
+              </label>
+              <span className={`text-xs ${description.length > 1800 ? "text-destructive" : "text-muted-foreground"}`}>
+                {description.length}/2000
+              </span>
+            </div>
             <Textarea
+              id="product-description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder={t("description")}
               required
-              className="min-h-24 text-base"
+              maxLength={2000}
+              aria-label={t("description")}
+              aria-describedby={errors.description ? "desc-error" : undefined}
+              className={`min-h-24 text-base ${!descError.valid && description ? "border-destructive" : ""}`}
             />
+            {!descError.valid && description && (
+              <p id="desc-error" className="flex items-center gap-1 text-sm text-destructive">
+                <AlertCircle className="h-4 w-4" />
+                {descError.error}
+              </p>
+            )}
           </div>
 
           {/* Price */}
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium">{t("price")} (SSP)</label>
+            <label htmlFor="product-price" className="text-sm font-medium">
+              {t("price")} (SSP)
+            </label>
             <Input
+              id="product-price"
               type="number"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               placeholder="0"
               required
               min={1}
-              className="h-12 text-base"
+              max={1000000000}
+              aria-label={t("price")}
+              aria-describedby={errors.price ? "price-error" : undefined}
+              className={`h-12 text-base ${!priceError.valid && price ? "border-destructive" : ""}`}
             />
+            {!priceError.valid && price && (
+              <p id="price-error" className="flex items-center gap-1 text-sm text-destructive">
+                <AlertCircle className="h-4 w-4" />
+                {priceError.error}
+              </p>
+            )}
           </div>
 
           {/* Category + Condition row */}

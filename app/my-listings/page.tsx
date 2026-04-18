@@ -4,24 +4,16 @@ import { useState, useEffect, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import {
-  ArrowLeft, ArrowRight, Plus, Trash2, Edit2, Eye,
+  ArrowLeft, ArrowRight, Plus, Trash2, Eye,
   EyeOff, Loader2, PackageOpen,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { BottomNav } from "@/components/bottom-nav"
 import { useLanguage } from "@/lib/i18n"
 import { useApp } from "@/lib/store"
 import { createClient } from "@/lib/supabase/client"
+import { toast } from "sonner"
+import { useConfirm, ConfirmDialog } from "@/hooks/use-confirm"
 
 interface Listing {
   id: string
@@ -39,26 +31,33 @@ export default function MyListingsPage() {
   const { t, dir, language, isHydrated } = useLanguage()
   const { currentUser, profile } = useApp()
   const safeDir = isHydrated ? dir : "ltr"
+  const { isOpen, options, showConfirm, handleConfirm, handleCancel } = useConfirm()
 
   const [listings, setListings] = useState<Listing[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [togglingId, setTogglingId] = useState<string | null>(null)
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
 
   const BackArrow = language === "ar" ? ArrowRight : ArrowLeft
 
   const fetchListings = useCallback(async () => {
     if (!currentUser) return
-    const supabase = createClient()
-    const { data } = await supabase
-      .from("products")
-      .select("id, title, price, image_url, category, city, is_active, created_at")
-      .eq("user_id", currentUser.id)
-      .order("created_at", { ascending: false })
-    setListings(data ?? [])
-    setIsLoading(false)
-  }, [currentUser])
+    try {
+      const supabase = createClient()
+      const { data, error } = await supabase
+        .from("products")
+        .select("id, title, price, image_url, category, city, is_active, created_at")
+        .eq("user_id", currentUser.id)
+        .order("created_at", { ascending: false })
+      
+      if (error) throw error
+      setListings(data ?? [])
+    } catch (error) {
+      toast.error(language === "ar" ? "فشل تحميل الإعلانات" : "Failed to load listings")
+    } finally {
+      setIsLoading(false)
+    }
+  }, [currentUser, language])
 
   useEffect(() => {
     if (!currentUser) { router.push("/login"); return }
@@ -67,29 +66,70 @@ export default function MyListingsPage() {
 
   const handleToggleActive = async (listing: Listing) => {
     setTogglingId(listing.id)
-    const supabase = createClient()
-    await supabase
-      .from("products")
-      .update({ is_active: !listing.is_active })
-      .eq("id", listing.id)
-      .eq("user_id", currentUser!.id)
-    setListings((prev) =>
-      prev.map((l) => l.id === listing.id ? { ...l, is_active: !l.is_active } : l)
-    )
-    setTogglingId(null)
+    try {
+      const supabase = createClient()
+      const { error } = await supabase
+        .from("products")
+        .update({ is_active: !listing.is_active })
+        .eq("id", listing.id)
+        .eq("user_id", currentUser!.id)
+      
+      if (error) throw error
+      
+      setListings((prev) =>
+        prev.map((l) => l.id === listing.id ? { ...l, is_active: !l.is_active } : l)
+      )
+      toast.success(
+        language === "ar"
+          ? listing.is_active
+            ? "تم إيقاف الإعلان"
+            : "تم تفعيل الإعلان"
+          : listing.is_active
+          ? "Listing paused"
+          : "Listing activated"
+      )
+    } catch (error) {
+      toast.error(language === "ar" ? "فشل الإجراء" : "Action failed")
+    } finally {
+      setTogglingId(null)
+    }
+  }
+
+  const handleDeleteClick = async (listing: Listing) => {
+    const confirmed = await showConfirm({
+      title: language === "ar" ? "حذف الإعلان؟" : "Delete Listing?",
+      description: language === "ar"
+        ? `هل أنت متأكد من حذف "${listing.title}"؟`
+        : `Are you sure you want to delete "${listing.title}"?`,
+      confirmText: language === "ar" ? "حذف" : "Delete",
+      cancelText: language === "ar" ? "إلغاء" : "Cancel",
+      isDangerous: true,
+    })
+
+    if (confirmed) {
+      await handleDelete(listing.id)
+    }
   }
 
   const handleDelete = async (id: string) => {
     setDeletingId(id)
-    const supabase = createClient()
-    await supabase
-      .from("products")
-      .delete()
-      .eq("id", id)
-      .eq("user_id", currentUser!.id)
-    setListings((prev) => prev.filter((l) => l.id !== id))
-    setDeletingId(null)
-    setConfirmDeleteId(null)
+    try {
+      const supabase = createClient()
+      const { error } = await supabase
+        .from("products")
+        .delete()
+        .eq("id", id)
+        .eq("user_id", currentUser!.id)
+      
+      if (error) throw error
+      
+      setListings((prev) => prev.filter((l) => l.id !== id))
+      toast.success(language === "ar" ? "تم حذف الإعلان" : "Listing deleted")
+    } catch (error) {
+      toast.error(language === "ar" ? "فشل الحذف" : "Failed to delete")
+    } finally {
+      setDeletingId(null)
+    }
   }
 
   const formatPrice = (p: number) =>
@@ -205,7 +245,8 @@ export default function MyListingsPage() {
                       size="sm"
                       className="ms-auto h-8 w-8 p-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
                       disabled={deletingId === listing.id}
-                      onClick={() => setConfirmDeleteId(listing.id)}
+                      onClick={() => handleDeleteClick(listing)}
+                      aria-label={language === "ar" ? "حذف الإعلان" : "Delete listing"}
                     >
                       {deletingId === listing.id ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -222,25 +263,12 @@ export default function MyListingsPage() {
       </main>
 
       {/* Confirm delete dialog */}
-      <AlertDialog open={!!confirmDeleteId} onOpenChange={() => setConfirmDeleteId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete listing?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently remove your listing. This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => confirmDeleteId && handleDelete(confirmDeleteId)}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        isOpen={isOpen}
+        options={options}
+        onConfirm={handleConfirm}
+        onCancel={handleCancel}
+      />
 
       <BottomNav />
     </div>

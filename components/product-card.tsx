@@ -5,7 +5,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { MapPin, BadgeCheck, Heart, Crown, Star, Shield, Clock } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
-import { useLanguage } from "@/lib/i18n"
+import { useLanguage, type TranslationKey } from "@/lib/i18n"
 import { useApp, type Product, type PremiumTier } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
@@ -43,14 +43,14 @@ export function ProductCard({ product, showFavorite = true }: ProductCardProps) 
   const safeDir = isHydrated ? dir : "ltr"
 
   const title      = language === "ar" && product.titleAr ? product.titleAr : product.title
-  const cityLabel  = t(product.location.city as keyof typeof import("@/lib/i18n").translations.en)
+  const cityLabel  = t(product.location.city as TranslationKey)
   const nbLabel    = product.location.neighborhood
-    ? t(product.location.neighborhood as keyof typeof import("@/lib/i18n").translations.en)
+    ? t(product.location.neighborhood as TranslationKey)
     : ""
   const location   = nbLabel ? `${nbLabel}, ${cityLabel}` : cityLabel
 
   const formatPrice = (n: number) =>
-    new Intl.NumberFormat(language === "ar" ? "ar-SD" : "en-US").format(n)
+    new Intl.NumberFormat(language === "ar" ? "ar-SD" : "en-SS").format(n)
 
   const fav      = isFavorite(product.id)
   const tier     = product.premiumTier

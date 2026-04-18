@@ -5,7 +5,7 @@ import Link from "next/link"
 import { MapPin, BadgeCheck, Crown, Star, Flame, Shield } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { useLanguage } from "@/lib/i18n"
+import { useLanguage, type TranslationKey } from "@/lib/i18n"
 import type { Product } from "@/lib/store"
 
 // Premium tier badges like Jiji
@@ -38,7 +38,7 @@ export function TrendingProductCard({ product }: TrendingProductProps) {
   const safeDir = isHydrated ? dir : "ltr"
 
   const title = language === "ar" && product.titleAr ? product.titleAr : product.title
-  const cityName = t(product.location.city as keyof typeof import("@/lib/i18n").translations.en)
+  const cityName = t(product.location.city as TranslationKey)
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat(language === "ar" ? "ar-SD" : "en-SS").format(price)

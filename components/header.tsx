@@ -11,7 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { useLanguage } from "@/lib/i18n"
+import { useLanguage, type TranslationKey } from "@/lib/i18n"
 import { useApp, cities } from "@/lib/store"
 
 interface HeaderProps {
@@ -57,7 +57,7 @@ export function Header({ onSearch, showSearch = true }: HeaderProps) {
                 >
                   <MapPin className="h-3.5 w-3.5" />
                   <span className="max-w-[72px] truncate text-xs font-medium">
-                    {t(selectedCity as keyof typeof import("@/lib/i18n").translations.en)}
+                    {t(selectedCity as TranslationKey)}
                   </span>
                   <ChevronDown className="h-3 w-3 opacity-70" />
                 </Button>
@@ -69,7 +69,7 @@ export function Header({ onSearch, showSearch = true }: HeaderProps) {
                     onClick={() => setSelectedCity(city)}
                     className={selectedCity === city ? "bg-accent text-accent-foreground font-medium" : ""}
                   >
-                    {t(city as keyof typeof import("@/lib/i18n").translations.en)}
+                    {t(city as TranslationKey)}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
