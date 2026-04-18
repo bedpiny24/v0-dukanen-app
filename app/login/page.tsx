@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
+import Link from "next/link"
 import { ArrowLeft, ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -229,9 +230,19 @@ export default function LoginPage() {
             </div>
 
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium text-foreground">
-                {language === "ar" ? "كلمة المرور" : "Password"}
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium text-foreground">
+                  {language === "ar" ? "كلمة المرور" : "Password"}
+                </label>
+                {mode === "login" && (
+                  <Link
+                    href="/forgot-password"
+                    className="text-xs font-medium text-primary hover:underline"
+                  >
+                    {language === "ar" ? "نسيت كلمة المرور؟" : "Forgot password?"}
+                  </Link>
+                )}
+              </div>
               <Input
                 type="password"
                 value={password}
