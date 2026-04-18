@@ -30,21 +30,35 @@ export default function LoginPage() {
 
     setIsLoading(true)
     setError("")
-    
+
     const supabase = createClient()
-    
-    const { error } = await supabase.auth.signInWithPassword({
+
+    const { error: signInError } = await supabase.auth.signInWithPassword({
       email,
       password,
     })
 
-    setIsLoading(false)
-    
-    if (error) {
-      setError(language === "ar" ? "البريد الإلكتروني أو كلمة المرور غير صحيحة" : "Invalid email or password")
+    if (signInError) {
+      setIsLoading(false)
+      const msg = signInError.message?.toLowerCase() ?? ""
+      if (msg.includes("email not confirmed")) {
+        setError(
+          language === "ar"
+            ? "لم يتم تأكيد بريدك الإلكتروني بعد. تحقق من بريدك."
+            : "Your email isn't confirmed yet. Check your inbox for the confirmation link.",
+        )
+      } else {
+        setError(
+          language === "ar"
+            ? "البريد الإلكتروني أو كلمة المرور غير صحيحة"
+            : "Invalid email or password",
+        )
+      }
       return
     }
 
+    // Session is now persisted in cookies by @supabase/ssr, so the user stays
+    // logged in across reloads and future visits until they sign out.
     router.push("/")
     router.refresh()
   }
@@ -56,14 +70,15 @@ export default function LoginPage() {
     setIsLoading(true)
     setError("")
     setSuccess("")
-    
+
     const supabase = createClient()
-    
-    const { error } = await supabase.auth.signUp({
+
+    const { data, error: signUpError } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ?? 
+        emailRedirectTo:
+          process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ??
           `${window.location.origin}/auth/callback`,
         data: {
           name: name || undefined,
@@ -71,16 +86,72 @@ export default function LoginPage() {
       },
     })
 
-    setIsLoading(false)
-
-    if (error) {
-      setError(language === "ar" ? "فشل إنشاء الحساب" : "Failed to create account")
+    if (signUpError) {
+      setIsLoading(false)
+      const msg = signUpError.message?.toLowerCase() ?? ""
+      if (msg.includes("registered") || msg.includes("already")) {
+        setError(
+          language === "ar"
+            ? "هذا البريد الإلكتروني مسجل بالفعل. سجل الدخول بدلاً من ذلك."
+            : "This email is already registered. Please log in instead.",
+        )
+        setMode("login")
+      } else if (msg.includes("password")) {
+        setError(
+          language === "ar"
+            ? "يجب أن تحتوي كلمة المرور على 6 أحرف على الأقل"
+            : "Password must be at least 6 characters",
+        )
+      } else {
+        setError(
+          language === "ar" ? "فشل إنشاء الحساب" : "Failed to create account",
+        )
+      }
       return
     }
 
-    setSuccess(language === "ar" 
-      ? "تم إرسال رابط التأكيد إلى بريدك الإلكتروني" 
-      : "Check your email for the confirmation link")
+    // Supabase returns `identities: []` when the email already exists
+    // (obfuscated to prevent user enumeration). Guide the user to log in.
+    if (data.user && data.user.identities && data.user.identities.length === 0) {
+      setIsLoading(false)
+      setError(
+        language === "ar"
+          ? "هذا البريد الإلكتروني مسجل بالفعل. سجل الدخول بدلاً من ذلك."
+          : "This email is already registered. Please log in instead.",
+      )
+      setMode("login")
+      return
+    }
+
+    // If email confirmation is disabled, signUp also returns a session and the
+    // user is already logged in. Otherwise try to sign in immediately so the
+    // account works right away.
+    if (data.session) {
+      router.push("/")
+      router.refresh()
+      return
+    }
+
+    const { error: autoSignInError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    })
+
+    setIsLoading(false)
+
+    if (autoSignInError) {
+      // Email confirmation is required by the Supabase project.
+      setSuccess(
+        language === "ar"
+          ? "تم إنشاء حسابك. تحقق من بريدك الإلكتروني للتأكيد ثم سجل الدخول."
+          : "Account created. Check your email to confirm, then log in.",
+      )
+      setMode("login")
+      return
+    }
+
+    router.push("/")
+    router.refresh()
   }
 
   return (
