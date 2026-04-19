@@ -47,7 +47,8 @@ export function ProductCard({ product, showFavorite = true }: ProductCardProps) 
   const nbLabel    = product.location.neighborhood
     ? t(product.location.neighborhood as TranslationKey)
     : ""
-  const location   = nbLabel ? `${nbLabel}, ${cityLabel}` : cityLabel
+  // Format: "Juba • Munuki" (city first, bullet separator, neighborhood second)
+  const location   = nbLabel ? `${cityLabel} • ${nbLabel}` : cityLabel
 
   const formatPrice = (n: number) =>
     new Intl.NumberFormat(language === "ar" ? "ar-SD" : "en-SS").format(n)
@@ -67,8 +68,8 @@ export function ProductCard({ product, showFavorite = true }: ProductCardProps) 
   return (
     <Link href={`/product/${product.id}`} className="tap-highlight block">
       <article className={cn(
-        "group relative overflow-hidden rounded-xl border bg-card text-card-foreground transition-all duration-200",
-        "hover:shadow-md active:scale-[0.98]",
+        "group relative overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm transition-all duration-200",
+        "hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98]",
         tier === "vip_gold" || tier === "diamond"
           ? "border-amber-300/60 ring-1 ring-amber-200/50"
           : "border-border"
@@ -137,26 +138,26 @@ export function ProductCard({ product, showFavorite = true }: ProductCardProps) 
         </div>
 
         {/* Info */}
-        <div className="p-2.5" dir={safeDir}>
-          {/* Price */}
-          <p className="text-[15px] font-bold leading-tight text-primary">
+        <div className="p-3" dir={safeDir}>
+          {/* Price (bold, prominent, branded green) */}
+          <p className="text-base font-bold leading-tight text-primary md:text-lg">
             {formatPrice(product.price)}
-            <span className="ms-0.5 text-xs font-semibold text-primary/80">{t("currency")}</span>
+            <span className="ms-1 text-xs font-semibold text-primary/80">{t("currency")}</span>
           </p>
 
-          {/* Title */}
-          <h3 className="mt-0.5 line-clamp-2 text-xs font-medium leading-snug text-foreground">
+          {/* Title (max 2 lines, ellipsis) */}
+          <h3 className="mt-1 line-clamp-2 text-sm font-medium leading-snug text-foreground">
             {title}
           </h3>
 
           {/* Location + Time */}
-          <div className="mt-1.5 flex items-center justify-between gap-1">
-            <span className="flex min-w-0 items-center gap-0.5 text-[10px] text-muted-foreground">
+          <div className="mt-2 flex items-center justify-between gap-1.5">
+            <span className="flex min-w-0 items-center gap-1 text-[11px] text-muted-foreground">
               <MapPin className="h-3 w-3 shrink-0" />
               <span className="truncate">{location}</span>
             </span>
-            <span className="flex shrink-0 items-center gap-0.5 text-[10px] text-muted-foreground">
-              <Clock className="h-2.5 w-2.5" />
+            <span className="flex shrink-0 items-center gap-0.5 text-[11px] text-muted-foreground">
+              <Clock className="h-3 w-3" />
               {timeAgo(product.createdAt, language)}
             </span>
           </div>
