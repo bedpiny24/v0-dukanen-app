@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation"
 import Image from "next/image"
 import {
   ArrowLeft, ArrowRight, Plus, Trash2, Eye,
-  EyeOff, Loader2, PackageOpen,
+  EyeOff, Loader2, PackageOpen, CheckCircle2,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { BottomNav } from "@/components/bottom-nav"
+import { MarkSoldDialog } from "@/components/mark-sold-dialog"
 import { useLanguage } from "@/lib/i18n"
 import { useApp } from "@/lib/store"
 import { createClient } from "@/lib/supabase/client"
@@ -37,6 +38,10 @@ export default function MyListingsPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [togglingId, setTogglingId] = useState<string | null>(null)
+  const [markingSoldId, setMarkingSoldId] = useState<string | null>(null)
+  const [soldDialog, setSoldDialog] = useState<{ open: boolean; title?: string }>({
+    open: false,
+  })
 
   const BackArrow = language === "ar" ? ArrowRight : ArrowLeft
 
@@ -92,6 +97,44 @@ export default function MyListingsPage() {
       toast.error(language === "ar" ? "فشل الإجراء" : "Action failed")
     } finally {
       setTogglingId(null)
+    }
+  }
+
+  const handleMarkSold = async (listing: Listing) => {
+    if (!listing.is_active) {
+      // Already inactive — just open the celebration dialog
+      setSoldDialog({ open: true, title: listing.title })
+      return
+    }
+    const confirmed = await showConfirm({
+      title: language === "ar" ? "وضع علامة مُباع؟" : "Mark as sold?",
+      description: language === "ar"
+        ? `سيتم إخفاء "${listing.title}" من المتجر. يمكنك إعادة تنشيطه لاحقاً.`
+        : `"${listing.title}" will be hidden from the marketplace. You can reactivate it later.`,
+      confirmText: language === "ar" ? "تأكيد البيع" : "Mark as sold",
+      cancelText: language === "ar" ? "إلغاء" : "Cancel",
+    })
+    if (!confirmed) return
+
+    setMarkingSoldId(listing.id)
+    try {
+      const supabase = createClient()
+      const { error } = await supabase
+        .from("products")
+        .update({ is_active: false })
+        .eq("id", listing.id)
+        .eq("user_id", currentUser!.id)
+
+      if (error) throw error
+
+      setListings((prev) =>
+        prev.map((l) => (l.id === listing.id ? { ...l, is_active: false } : l)),
+      )
+      setSoldDialog({ open: true, title: listing.title })
+    } catch {
+      toast.error(language === "ar" ? "فشل الإجراء" : "Action failed")
+    } finally {
+      setMarkingSoldId(null)
     }
   }
 
@@ -155,9 +198,30 @@ export default function MyListingsPage() {
 
       <main className="mx-auto max-w-lg px-4 py-4 md:max-w-4xl md:px-6 md:py-6 lg:max-w-5xl">
         {isLoading ? (
-          <div className="flex flex-col gap-3">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="flex h-28 animate-pulse gap-3 rounded-xl bg-muted" />
+          <div
+            className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4"
+            aria-busy="true"
+            aria-live="polite"
+          >
+            {[1, 2, 3, 4].map((i) => (
+              <div
+                key={i}
+                className="flex gap-3 rounded-xl border border-border bg-card p-3"
+              >
+                <div className="h-24 w-24 shrink-0 animate-pulse rounded-lg bg-muted" />
+                <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
+                  <div className="flex flex-col gap-1.5">
+                    <div className="h-4 w-3/4 animate-pulse rounded bg-muted" />
+                    <div className="h-4 w-1/3 animate-pulse rounded bg-muted" />
+                    <div className="h-3 w-2/3 animate-pulse rounded bg-muted/60" />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="h-7 w-16 animate-pulse rounded bg-muted" />
+                    <div className="h-7 w-20 animate-pulse rounded bg-muted" />
+                    <div className="ms-auto h-7 w-7 animate-pulse rounded bg-muted" />
+                  </div>
+                </div>
+              </div>
             ))}
           </div>
         ) : listings.length === 0 ? (
@@ -242,6 +306,24 @@ export default function MyListingsPage() {
                       {listing.is_active ? "Pause" : "Activate"}
                     </Button>
 
+                    {listing.is_active && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 gap-1 border-primary/40 bg-primary/5 px-2 text-xs font-medium text-primary hover:bg-primary/10"
+                        disabled={markingSoldId === listing.id}
+                        onClick={() => handleMarkSold(listing)}
+                        aria-label={language === "ar" ? "وضع علامة مُباع" : "Mark as sold"}
+                      >
+                        {markingSoldId === listing.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                        )}
+                        {language === "ar" ? "مُباع" : "Sold"}
+                      </Button>
+                    )}
+
                     <Button
                       variant="ghost"
                       size="sm"
@@ -270,6 +352,13 @@ export default function MyListingsPage() {
         options={options}
         onConfirm={handleConfirm}
         onCancel={handleCancel}
+      />
+
+      {/* Mark-as-sold celebration */}
+      <MarkSoldDialog
+        open={soldDialog.open}
+        onOpenChange={(open) => setSoldDialog({ open, title: soldDialog.title })}
+        productTitle={soldDialog.title}
       />
 
       <BottomNav />

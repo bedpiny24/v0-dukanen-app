@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { BottomNav } from "@/components/bottom-nav"
 import { ProductCard } from "@/components/product-card"
+import { OfferButton } from "@/components/offer-button"
 import { useLanguage, type TranslationKey } from "@/lib/i18n"
 import { useApp } from "@/lib/store"
 import { addRecentlyViewed } from "@/lib/recently-viewed"
@@ -179,6 +180,14 @@ export default function ProductPage({
               </Button>
             </Link>
           </div>
+
+          <OfferButton
+            productTitle={title}
+            listingPrice={product.price}
+            sellerName={product.sellerName}
+            sellerPhone={product.sellerPhone}
+            className="mt-3 w-full"
+          />
 
           <Button
             variant="ghost"
