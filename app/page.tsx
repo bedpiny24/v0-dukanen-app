@@ -83,20 +83,23 @@ export default function HomePage() {
   ]
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen bg-background pb-24 lg:pb-10">
       <Header onSearch={setSearchQuery} />
 
-      <main className="mx-auto max-w-lg" dir={safeDir}>
+      <main className="mx-auto max-w-lg md:max-w-4xl lg:max-w-6xl xl:max-w-7xl" dir={safeDir}>
         {/* MARKETPLACE STATS BANNER */}
         {isHome && (
-          <div className="grid grid-cols-3 gap-2 bg-gradient-to-r from-primary/10 to-primary/5 p-4">
+          <div className="grid grid-cols-3 gap-2 bg-gradient-to-r from-primary/10 to-primary/5 p-4 md:gap-4 md:p-6">
             {stats.map((stat) => {
               const Icon = stat.icon
               return (
-                <div key={stat.label} className="flex flex-col items-center gap-1 rounded-lg bg-white/50 p-3">
-                  <Icon className="h-5 w-5 text-primary" />
-                  <span className="text-2xl font-bold text-foreground">{stat.value}</span>
-                  <span className="text-xs text-muted-foreground">{stat.label}</span>
+                <div
+                  key={stat.label}
+                  className="flex flex-col items-center gap-1 rounded-lg bg-white/50 p-3 md:p-4"
+                >
+                  <Icon className="h-5 w-5 text-primary md:h-6 md:w-6" />
+                  <span className="text-2xl font-bold text-foreground md:text-3xl">{stat.value}</span>
+                  <span className="text-xs text-muted-foreground md:text-sm">{stat.label}</span>
                 </div>
               )
             })}
@@ -104,7 +107,7 @@ export default function HomePage() {
         )}
 
         {/* Category bar strip */}
-        <div className="sticky top-[88px] z-30 bg-background/95 px-4 py-2 shadow-sm backdrop-blur-sm">
+        <div className="sticky top-[88px] z-30 bg-background/95 px-4 py-2 shadow-sm backdrop-blur-sm md:px-6">
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowCategoryGrid((v) => !v)}
@@ -131,7 +134,7 @@ export default function HomePage() {
           </div>
         </div>
 
-        <div className="px-4 pt-3">
+        <div className="px-4 pt-3 md:px-6 md:pt-6">
           {/* Category Grid overlay */}
           {showCategoryGrid && (
             <div className="mb-4 rounded-2xl border border-border bg-card p-4 shadow-lg">
@@ -195,8 +198,8 @@ export default function HomePage() {
 
           {/* Loading skeletons */}
           {isLoading && (
-            <div className="grid grid-cols-2 gap-3">
-              {Array.from({ length: 6 }).map((_, i) => (
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
+              {Array.from({ length: 8 }).map((_, i) => (
                 <ProductCardSkeleton key={i} />
               ))}
             </div>
@@ -216,7 +219,7 @@ export default function HomePage() {
                       </h2>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
                     {recentlyViewed.map((p) => (
                       <ProductCard key={p.id} product={p} />
                     ))}
@@ -252,8 +255,8 @@ export default function HomePage() {
                       {language === "ar" ? "الكل" : "See all"} <ChevronEnd className="h-3.5 w-3.5" />
                     </Button>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    {nearbyProducts.slice(0, 6).map((p) => (
+                  <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
+                    {nearbyProducts.slice(0, 8).map((p) => (
                       <ProductCard key={p.id} product={p} />
                     ))}
                   </div>
@@ -271,7 +274,7 @@ export default function HomePage() {
                   </span>
                 </div>
                 {products.length > 0 ? (
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
                     {products.map((p) => (
                       <ProductCard key={p.id} product={p} />
                     ))}
@@ -287,7 +290,7 @@ export default function HomePage() {
           {!isLoading && !isHome && (
             <>
               {filteredProducts.length > 0 ? (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
                   {filteredProducts.map((p) => (
                     <ProductCard key={p.id} product={p} />
                   ))}

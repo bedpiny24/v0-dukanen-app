@@ -139,19 +139,21 @@ export default function MyListingsPage() {
     new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso))
 
   return (
-    <div className="min-h-screen bg-background pb-24" dir={safeDir}>
-      <header className="sticky top-0 z-40 flex items-center gap-3 border-b border-border bg-card px-4 py-3 pt-safe">
-        <Button variant="ghost" size="icon" onClick={() => router.back()} className="shrink-0">
-          <BackArrow className="h-5 w-5" />
-        </Button>
-        <h1 className="flex-1 text-lg font-semibold">{t("myListings")}</h1>
-        <Button size="sm" onClick={() => router.push("/sell")} className="gap-1.5">
-          <Plus className="h-4 w-4" />
-          <span className="hidden sm:inline">{t("addProduct")}</span>
-        </Button>
+    <div className="min-h-screen bg-background pb-24 lg:pb-10" dir={safeDir}>
+      <header className="sticky top-0 z-40 border-b border-border bg-card pt-safe">
+        <div className="mx-auto flex max-w-lg items-center gap-3 px-4 py-3 md:max-w-4xl md:px-6 lg:max-w-6xl xl:max-w-7xl">
+          <Button variant="ghost" size="icon" onClick={() => router.back()} className="shrink-0">
+            <BackArrow className="h-5 w-5" />
+          </Button>
+          <h1 className="flex-1 text-lg font-semibold md:text-xl">{t("myListings")}</h1>
+          <Button size="sm" onClick={() => router.push("/sell")} className="gap-1.5">
+            <Plus className="h-4 w-4" />
+            <span className="hidden sm:inline">{t("addProduct")}</span>
+          </Button>
+        </div>
       </header>
 
-      <main className="mx-auto max-w-lg px-4 py-4">
+      <main className="mx-auto max-w-lg px-4 py-4 md:max-w-4xl md:px-6 md:py-6 lg:max-w-5xl">
         {isLoading ? (
           <div className="flex flex-col gap-3">
             {[1, 2, 3].map((i) => (
@@ -175,7 +177,7 @@ export default function MyListingsPage() {
             </Button>
           </div>
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
             {listings.map((listing) => (
               <div
                 key={listing.id}

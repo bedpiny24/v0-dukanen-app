@@ -31,7 +31,7 @@ export function BottomNav() {
   return (
     <nav
       dir={safeDir}
-      className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-card pb-safe"
+      className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-card pb-safe lg:hidden"
       role="navigation"
       aria-label="Main navigation"
     >
