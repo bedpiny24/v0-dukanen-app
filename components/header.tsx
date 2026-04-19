@@ -50,15 +50,31 @@ export function Header({ onSearch, showSearch = true }: HeaderProps) {
           className="mx-auto flex max-w-lg items-center justify-between md:max-w-4xl lg:max-w-6xl xl:max-w-7xl lg:gap-6"
           dir={safeDir}
         >
-          {/* Logo */}
-          <Image
-            src="/dukanen-logo.svg"
-            alt="Dukanen دكانين"
-            width={130}
-            height={36}
-            className="h-8 w-auto shrink-0 brightness-0 invert lg:h-9"
-            priority
-          />
+          {/* Logo — icon on mobile, full wordmark on tablet/desktop */}
+          <Link href="/" aria-label="Dukanen home" className="shrink-0">
+            {/* Mobile: compact icon mark */}
+            <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg bg-white shadow-sm md:hidden">
+              <Image
+                src="/dukanen-icon.png"
+                alt="Dukanen دكانين"
+                width={64}
+                height={64}
+                className="h-8 w-8 object-contain"
+                priority
+              />
+            </span>
+            {/* Tablet & desktop: full typography logo on a clean white pill */}
+            <span className="hidden items-center rounded-lg bg-white px-2.5 py-1 shadow-sm md:inline-flex">
+              <Image
+                src="/dukanen-logo.png"
+                alt="Dukanen دكانين"
+                width={320}
+                height={80}
+                className="h-7 w-auto object-contain lg:h-8"
+                priority
+              />
+            </span>
+          </Link>
 
           {/* Desktop nav links */}
           <nav className="hidden flex-1 items-center justify-center gap-1 lg:flex" aria-label="Primary">
