@@ -51,6 +51,8 @@ export interface Profile {
   neighborhood: string
   isVerified: boolean
   isAdmin: boolean
+  profilePictureUrl: string | null
+  bio: string | null
 }
 
 interface AppContextType {
@@ -143,6 +145,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
           neighborhood: data.neighborhood || "Jebel",
           isVerified: data.is_verified || false,
           isAdmin: data.is_admin || false,
+          profilePictureUrl: data.profile_picture_url || null,
+          bio: data.bio || null,
         })
       }
     } catch (error) {

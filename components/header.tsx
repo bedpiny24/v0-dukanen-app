@@ -4,7 +4,7 @@ import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Search, MapPin, ChevronDown, Bell, Home, MessageCircle, Heart, User, Plus } from "lucide-react"
+import { Search, MapPin, ChevronDown, Bell, Home, MessageCircle, Heart, User, Plus, Settings } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import {
@@ -24,7 +24,7 @@ interface HeaderProps {
 
 export function Header({ onSearch, showSearch = true }: HeaderProps) {
   const { t, dir, language, isHydrated } = useLanguage()
-  const { selectedCity, setSelectedCity } = useApp()
+  const { selectedCity, setSelectedCity, profile } = useApp()
   const pathname = usePathname()
   const [searchQuery, setSearchQuery] = useState("")
   const safeDir = isHydrated ? dir : "ltr"
@@ -148,6 +148,55 @@ export function Header({ onSearch, showSearch = true }: HeaderProps) {
             >
               <Bell className="h-4 w-4" />
             </Button>
+
+            {/* User profile menu */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 rounded-full p-0 hover:bg-white/10 lg:h-9 lg:w-9"
+                  aria-label="User menu"
+                >
+                  {profile?.profilePictureUrl ? (
+                    <Image
+                      src={profile.profilePictureUrl}
+                      alt={profile.name || "User"}
+                      width={32}
+                      height={32}
+                      className="h-8 w-8 rounded-full object-cover lg:h-9 lg:w-9"
+                    />
+                  ) : (
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 lg:h-9 lg:w-9">
+                      <User className="h-4 w-4 text-primary-foreground" />
+                    </div>
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align={language === "ar" ? "start" : "end"} className="w-56">
+                {profile && (
+                  <>
+                    <div className="px-2 py-1.5 text-sm">
+                      <p className="font-semibold text-foreground">{profile.name || "User"}</p>
+                      <p className="text-xs text-muted-foreground">{profile.phone}</p>
+                    </div>
+                    <div className="my-1 border-b border-border" />
+                  </>
+                )}
+                <DropdownMenuItem asChild>
+                  <Link href="/profile" className="cursor-pointer">
+                    <User className="mr-2 h-4 w-4" />
+                    {language === "ar" ? "الملف الشخصي" : "Profile"}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/settings/profile" className="cursor-pointer">
+                    <Settings className="mr-2 h-4 w-4" />
+                    {language === "ar" ? "الإعدادات" : "Settings"}
+                  </Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </div>
