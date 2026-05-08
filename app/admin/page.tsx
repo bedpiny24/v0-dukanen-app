@@ -21,14 +21,20 @@ import {
   Filter,
   BarChart3,
   Lock,
+  Shield,
+  Activity,
+  Flag,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { useApp } from "@/lib/store"
 import { cn } from "@/lib/utils"
+import { ModerationCenter } from "@/components/admin/moderation-center"
+import { TrustDashboard } from "@/components/admin/trust-dashboard"
+import { AnalyticsDashboard } from "@/components/admin/analytics-dashboard"
 
-type AdminTab = "overview" | "listings" | "users" | "reports"
+type AdminTab = "overview" | "moderation" | "trust" | "listings" | "users" | "analytics"
 
 const premiumColors: Record<string, string> = {
   vip_gold:   "bg-amber-100 text-amber-800 border-amber-200",
@@ -123,9 +129,11 @@ export default function AdminPage() {
 
   const tabs: { key: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
     { key: "overview", label: "Overview", icon: LayoutDashboard },
+    { key: "moderation", label: "Moderation", icon: Flag },
+    { key: "trust", label: "Trust", icon: Shield },
     { key: "listings", label: "Listings", icon: Package },
     { key: "users", label: "Sellers", icon: Users },
-    { key: "reports", label: "Analytics", icon: BarChart3 },
+    { key: "analytics", label: "Analytics", icon: Activity },
   ]
 
   return (
@@ -234,6 +242,16 @@ export default function AdminPage() {
           </div>
         )}
 
+        {/* MODERATION TAB */}
+        {tab === "moderation" && (
+          <ModerationCenter />
+        )}
+
+        {/* TRUST TAB */}
+        {tab === "trust" && (
+          <TrustDashboard />
+        )}
+
         {/* LISTINGS TAB */}
         {tab === "listings" && (
           <div className="space-y-4">
@@ -334,7 +352,12 @@ export default function AdminPage() {
         )}
 
         {/* ANALYTICS TAB */}
-        {tab === "reports" && (
+        {tab === "analytics" && (
+          <AnalyticsDashboard />
+        )}
+
+        {/* LEGACY REPORTS TAB (kept for reference) */}
+        {tab === "legacy_reports" && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {/* Premium breakdown */}
