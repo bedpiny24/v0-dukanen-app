@@ -1,17 +1,16 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import {
   LayoutDashboard,
   Package,
   Users,
   ShieldCheck,
   TrendingUp,
-  AlertTriangle,
   CheckCircle,
-  XCircle,
   Eye,
   Trash2,
   Crown,
@@ -21,14 +20,21 @@ import {
   Search,
   Filter,
   BarChart3,
+  Lock,
+  Shield,
+  Activity,
+  Flag,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { useApp } from "@/lib/store"
 import { cn } from "@/lib/utils"
+import { ModerationCenter } from "@/components/admin/moderation-center"
+import { TrustDashboard } from "@/components/admin/trust-dashboard"
+import { AnalyticsDashboard } from "@/components/admin/analytics-dashboard"
 
-type AdminTab = "overview" | "listings" | "users" | "reports"
+type AdminTab = "overview" | "moderation" | "trust" | "listings" | "users" | "analytics"
 
 const premiumColors: Record<string, string> = {
   vip_gold:   "bg-amber-100 text-amber-800 border-amber-200",
@@ -39,11 +45,51 @@ const premiumColors: Record<string, string> = {
 }
 
 export default function AdminPage() {
-  const { products, currentUser } = useApp()
+  const { products, currentUser, profile } = useApp()
+  const router = useRouter()
   const [tab, setTab] = useState<AdminTab>("overview")
   const [search, setSearch] = useState("")
   const [removedIds, setRemovedIds] = useState<Set<string>>(new Set())
   const [approvedIds, setApprovedIds] = useState<Set<string>>(new Set())
+
+  // Auth is resolved when either there is no logged-in user, or the profile has loaded
+  const isAuthResolved = !currentUser || profile !== null
+  const isAdmin = !!profile?.isAdmin
+
+  useEffect(() => {
+    if (isAuthResolved && !isAdmin) {
+      const timer = setTimeout(() => router.replace("/"), 1200)
+      return () => clearTimeout(timer)
+    }
+  }, [isAuthResolved, isAdmin, router])
+
+  if (!isAuthResolved) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-muted">
+        <div className="flex items-center gap-3 text-muted-foreground">
+          <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          <span className="text-sm">Loading...</span>
+        </div>
+      </div>
+    )
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-muted px-6 text-center">
+        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+          <Lock className="h-6 w-6" />
+        </div>
+        <h1 className="text-lg font-semibold text-foreground">Admins only</h1>
+        <p className="max-w-sm text-sm text-muted-foreground">
+          You don&apos;t have access to the marketplace insights dashboard. Redirecting you back to the marketplace...
+        </p>
+        <Link href="/">
+          <Button size="sm" className="mt-2 rounded-full">Go home</Button>
+        </Link>
+      </div>
+    )
+  }
 
   const visibleProducts = products.filter((p) => !removedIds.has(p.id))
   const filtered = visibleProducts.filter((p) =>
@@ -83,9 +129,11 @@ export default function AdminPage() {
 
   const tabs: { key: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
     { key: "overview", label: "Overview", icon: LayoutDashboard },
+    { key: "moderation", label: "Moderation", icon: Flag },
+    { key: "trust", label: "Trust", icon: Shield },
     { key: "listings", label: "Listings", icon: Package },
     { key: "users", label: "Sellers", icon: Users },
-    { key: "reports", label: "Analytics", icon: BarChart3 },
+    { key: "analytics", label: "Analytics", icon: Activity },
   ]
 
   return (
@@ -194,6 +242,16 @@ export default function AdminPage() {
           </div>
         )}
 
+        {/* MODERATION TAB */}
+        {tab === "moderation" && (
+          <ModerationCenter />
+        )}
+
+        {/* TRUST TAB */}
+        {tab === "trust" && (
+          <TrustDashboard />
+        )}
+
         {/* LISTINGS TAB */}
         {tab === "listings" && (
           <div className="space-y-4">
@@ -294,83 +352,8 @@ export default function AdminPage() {
         )}
 
         {/* ANALYTICS TAB */}
-        {tab === "reports" && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {/* Premium breakdown */}
-              <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-                <h2 className="mb-4 font-semibold text-foreground">Premium Tier Breakdown</h2>
-                <div className="space-y-2">
-                  {Object.entries(
-                    visibleProducts.reduce((acc, p) => {
-                      const key = p.premiumTier || "standard"
-                      acc[key] = (acc[key] || 0) + 1
-                      return acc
-                    }, {} as Record<string, number>)
-                  ).sort((a, b) => b[1] - a[1]).map(([tier, count]) => (
-                    <div key={tier} className="flex items-center justify-between">
-                      <Badge
-                        variant="outline"
-                        className={cn(
-                          "capitalize text-xs",
-                          tier !== "standard" ? premiumColors[tier] : "bg-muted text-muted-foreground"
-                        )}
-                      >
-                        {tier.replace("_", " ")}
-                      </Badge>
-                      <span className="text-sm font-semibold text-foreground">{count}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Condition breakdown */}
-              <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-                <h2 className="mb-4 font-semibold text-foreground">Product Conditions</h2>
-                <div className="space-y-2">
-                  {Object.entries(
-                    visibleProducts.reduce((acc, p) => {
-                      const key = p.condition || "unspecified"
-                      acc[key] = (acc[key] || 0) + 1
-                      return acc
-                    }, {} as Record<string, number>)
-                  ).sort((a, b) => b[1] - a[1]).map(([cond, count]) => (
-                    <div key={cond} className="flex items-center justify-between">
-                      <span className="text-sm capitalize text-muted-foreground">{cond}</span>
-                      <div className="flex items-center gap-2">
-                        <div className="h-2 w-20 overflow-hidden rounded-full bg-muted">
-                          <div
-                            className="h-full bg-primary"
-                            style={{ width: `${Math.round((count / stats.totalListings) * 100)}%` }}
-                          />
-                        </div>
-                        <span className="w-6 text-end text-sm font-semibold text-foreground">{count}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* City breakdown */}
-              <div className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:col-span-2">
-                <h2 className="mb-4 font-semibold text-foreground">Listings by City</h2>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                  {Array.from(
-                    visibleProducts.reduce((acc, p) => {
-                      acc.set(p.location.city, (acc.get(p.location.city) || 0) + 1)
-                      return acc
-                    }, new Map<string, number>())
-                  ).map(([city, count]) => (
-                    <div key={city} className="rounded-xl border border-border bg-muted p-3 text-center">
-                      <MapPin className="mx-auto mb-1 h-4 w-4 text-primary" />
-                      <p className="text-sm font-bold text-foreground">{count}</p>
-                      <p className="text-xs capitalize text-muted-foreground">{city}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
+        {tab === "analytics" && (
+          <AnalyticsDashboard />
         )}
       </div>
     </div>

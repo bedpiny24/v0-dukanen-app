@@ -5,14 +5,34 @@
 export const validators = {
   // Validate product title
   title: (value: string): { valid: boolean; error?: string } => {
-    if (!value || value.trim().length === 0) {
+    const trimmed = (value ?? "").trim()
+    if (!trimmed) {
       return { valid: false, error: "Title is required" }
     }
-    if (value.length < 3) {
-      return { valid: false, error: "Title must be at least 3 characters" }
+    if (trimmed.length < 5) {
+      return { valid: false, error: "Title must be at least 5 characters" }
     }
-    if (value.length > 100) {
+    if (trimmed.length > 100) {
       return { valid: false, error: "Title cannot exceed 100 characters" }
+    }
+    // Block vague titles that hurt listing quality and buyer trust
+    const lower = trimmed.toLowerCase()
+    const vaguePatterns = [
+      /\bi\s*(don[''‘]?t|do\s*not)\s*know\b/,
+      /^idk\b/,
+      /\bno\s*idea\b/,
+      /\bnot\s*sure\b/,
+      /^unknown$/,
+      /^stuff$/,
+      /^thing[s]?$/,
+      /^something$/,
+      /^test\d*$/,
+    ]
+    if (vaguePatterns.some((re) => re.test(lower))) {
+      return {
+        valid: false,
+        error: "Please describe your item — vague titles like 'unknown' or 'idk' aren't allowed",
+      }
     }
     return { valid: true }
   },

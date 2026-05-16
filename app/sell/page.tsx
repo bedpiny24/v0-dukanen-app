@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
-import { ArrowLeft, ArrowRight, Camera, X, Loader2, AlertCircle, CheckCircle } from "lucide-react"
+import { ArrowLeft, ArrowRight, Camera, X, Loader2, AlertCircle, Sparkles } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -206,7 +206,11 @@ export default function SellPage() {
               id="product-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder={t("productTitle")}
+              placeholder={
+                language === "ar"
+                  ? "مثال: آيفون 11، استعمال خفيف"
+                  : "e.g. iPhone 11, slightly used"
+              }
               required
               maxLength={100}
               aria-label={t("productTitle")}
@@ -235,7 +239,11 @@ export default function SellPage() {
               id="product-description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder={t("description")}
+              placeholder={
+                language === "ar"
+                  ? "صف منتجك بوضوح: الحالة، السنة، أي عيوب..."
+                  : "Describe your item clearly: condition, age, any defects..."
+              }
               required
               maxLength={2000}
               aria-label={t("description")}
@@ -247,6 +255,23 @@ export default function SellPage() {
                 <AlertCircle className="h-4 w-4" />
                 {descError.error}
               </p>
+            )}
+            {/* AI-powered listing improvement (UI placeholder for future LLM call) */}
+            {title.length >= 5 && description.length >= 10 && (
+              <button
+                type="button"
+                onClick={() =>
+                  toast.info(
+                    language === "ar"
+                      ? "جاري إعداد ميزة التحسين بالذكاء الاصطناعي قريباً!"
+                      : "AI listing improvements are coming soon!",
+                  )
+                }
+                className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {language === "ar" ? "حسّن إعلاني" : "Improve my listing"}
+              </button>
             )}
           </div>
 

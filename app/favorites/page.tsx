@@ -17,22 +17,25 @@ export default function FavoritesPage() {
   const favoriteProducts = getFavoriteProducts()
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-screen bg-background pb-20 lg:pb-10">
       <header className="sticky top-0 z-40 border-b border-border bg-card pt-safe">
-        <div className="mx-auto max-w-lg px-4 py-4">
-          <h1 className="text-xl font-bold text-foreground">
+        <div className="mx-auto max-w-lg px-4 py-4 md:max-w-4xl md:px-6 lg:max-w-6xl xl:max-w-7xl">
+          <h1 className="text-xl font-bold text-foreground md:text-2xl">
             {t("favorites")}
           </h1>
         </div>
       </header>
 
-      <main className="mx-auto max-w-lg px-4 py-4" dir={safeDir}>
+      <main
+        className="mx-auto max-w-lg px-4 py-4 md:max-w-4xl md:px-6 md:py-6 lg:max-w-6xl xl:max-w-7xl"
+        dir={safeDir}
+      >
         {favoriteProducts.length > 0 ? (
           <>
             <p className="mb-4 text-sm text-muted-foreground">
               {favoriteProducts.length} {language === "ar" ? "منتج محفوظ" : "saved items"}
             </p>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
               {favoriteProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

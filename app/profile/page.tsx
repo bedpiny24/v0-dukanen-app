@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import Image from "next/image"
 import {
   User,
   Settings,
@@ -40,8 +41,10 @@ export default function ProfilePage() {
   const menuItems = [
     { icon: ShoppingBag, label: t("myListings"), href: "/my-listings" },
     { icon: Heart, label: t("favorites"), href: "/favorites" },
-    { icon: LayoutDashboard, label: "Admin Dashboard", href: "/admin" },
-    { icon: Settings, label: t("settings"), href: "/settings" },
+    ...(profile?.isAdmin
+      ? [{ icon: LayoutDashboard, label: "Admin Dashboard", href: "/admin" }]
+      : []),
+    { icon: Settings, label: t("settings"), href: "/settings/profile" },
   ]
 
   return (
@@ -52,31 +55,55 @@ export default function ProfilePage() {
 
       <main className="mx-auto max-w-lg px-4 py-4">
         {currentUser ? (
-          <Card className="border-border">
-            <CardContent className="flex items-center gap-4 p-4">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-                <span className="text-2xl font-bold text-primary">
-                  {(profile?.name || currentUser.phone || "U").charAt(0).toUpperCase()}
-                </span>
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-semibold text-foreground">
-                    {profile?.name || currentUser.phone || t("profile")}
-                  </h2>
-                  {profile?.isVerified && (
-                    <BadgeCheck className="h-5 w-5 text-primary" />
+          <>
+            <Card className="border-border">
+              <CardContent className="flex items-center gap-4 p-4">
+                {profile?.profilePictureUrl ? (
+                  <Image
+                    src={profile.profilePictureUrl}
+                    alt={profile.name || "Profile"}
+                    width={64}
+                    height={64}
+                    className="h-16 w-16 rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+                    <span className="text-2xl font-bold text-primary">
+                      {(profile?.name || currentUser.email || "U").charAt(0).toUpperCase()}
+                    </span>
+                  </div>
+                )}
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-lg font-semibold text-foreground">
+                      {profile?.name || currentUser.email || t("profile")}
+                    </h2>
+                    {profile?.isVerified && (
+                      <BadgeCheck className="h-5 w-5 text-primary" />
+                    )}
+                  </div>
+                  <p className="text-sm text-muted-foreground">{currentUser.email}</p>
+                  {profile?.phone && (
+                    <p className="text-xs text-muted-foreground">{profile.phone}</p>
                   )}
                 </div>
-                <p className="text-sm text-muted-foreground">{currentUser.phone || currentUser.email}</p>
-              </div>
-              <Link href="/edit-profile">
-                <Button variant="outline" size="sm">
-                  {t("editProfile")}
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
+                <Link href="/settings/profile">
+                  <Button variant="outline" size="sm" className="gap-1">
+                    <Settings className="h-4 w-4" />
+                    {t("editProfile")}
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+
+            {profile?.bio && (
+              <Card className="mt-4 border-border">
+                <CardContent className="p-4">
+                  <p className="text-sm leading-relaxed text-foreground">{profile.bio}</p>
+                </CardContent>
+              </Card>
+            )}
+          </>
         ) : (
           <Card className="border-border">
             <CardContent className="flex flex-col items-center py-8 text-center">
