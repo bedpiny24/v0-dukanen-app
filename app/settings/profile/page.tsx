@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { ProfilePictureUpload } from "@/components/profile-picture-upload"
+import { ThemeToggle } from "@/components/theme-toggle"
 import { useApp } from "@/lib/store"
 import { createClient } from "@/lib/supabase/client"
 import { toast } from "sonner"
@@ -169,6 +170,19 @@ export default function SettingsProfilePage() {
               <p className="text-xs text-muted-foreground">
                 {bio.length}/500
               </p>
+            </div>
+          </div>
+
+          {/* Appearance */}
+          <div className="space-y-4 rounded-lg border border-border bg-card p-4 md:p-6">
+            <h2 className="text-base font-semibold text-foreground">
+              {language === "ar" ? "المظهر" : "Appearance"}
+            </h2>
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground">
+                {language === "ar" ? "السمة" : "Theme"}
+              </label>
+              <ThemeToggle variant="full" />
             </div>
           </div>
 
