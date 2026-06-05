@@ -113,6 +113,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (user) {
         fetchProfile(user.id)
       }
+    }).catch(() => {
+      // Supabase not configured, continue without auth
+      setIsLoading(false)
     })
 
     // Listen for auth changes
