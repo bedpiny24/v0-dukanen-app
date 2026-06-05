@@ -42,21 +42,12 @@ export async function POST(request: NextRequest) {
     }
 
     // Upload to Vercel Blob
-    const token = process.env.BLOB_READ_WRITE_TOKEN
-    if (!token) {
-      return NextResponse.json(
-        { error: "Server misconfigured: Blob storage not available" },
-        { status: 500 }
-      )
-    }
-
     const buffer = await file.arrayBuffer()
     const filename = `profile-pictures/${user.id}-${Date.now()}-${file.name}`
 
     const blob = await put(filename, buffer, {
       access: "public",
       contentType: file.type,
-      token,
     })
 
     // Try to update user's profile picture in database (if Supabase is configured)
