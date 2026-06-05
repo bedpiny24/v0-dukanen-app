@@ -19,6 +19,8 @@ import { Card, CardContent } from "@/components/ui/card"
 import { BottomNav } from "@/components/bottom-nav"
 import { ProductCard } from "@/components/product-card"
 import { OfferButton } from "@/components/offer-button"
+import { ReviewsDisplay } from "@/components/reviews-display"
+import { ReviewForm } from "@/components/review-form"
 import { useLanguage, type TranslationKey } from "@/lib/i18n"
 import { useApp } from "@/lib/store"
 import { addRecentlyViewed } from "@/lib/recently-viewed"
@@ -210,6 +212,47 @@ export default function ProductPage({
               </div>
             </section>
           )}
+
+          {/* Reviews Section */}
+          <section className="mt-8">
+            <h3 className="mb-4 text-lg font-semibold text-foreground">
+              {language === "ar" ? "التقييمات" : "Reviews"}
+            </h3>
+
+            {/* Mock reviews data - in production, this would come from the database */}
+            <ReviewsDisplay
+              reviews={[
+                {
+                  id: "1",
+                  rating: 5,
+                  comment: language === "ar" ? "منتج ممتاز جداً، موصى به بشدة!" : "Excellent product, highly recommended!",
+                  reviewer: { name: "Ahmed" },
+                  createdAt: new Date(Date.now() - 86400000),
+                },
+                {
+                  id: "2",
+                  rating: 4,
+                  comment: language === "ar" ? "جودة عالية لكن السعر مرتفع قليلاً" : "Good quality but a bit pricey",
+                  reviewer: { name: "Sarah" },
+                  createdAt: new Date(Date.now() - 172800000),
+                },
+              ]}
+              averageRating={4.5}
+              totalReviews={2}
+            />
+
+            {/* Review Form */}
+            <div className="mt-6">
+              <ReviewForm
+                productId={product.id}
+                onSubmit={async (rating, comment) => {
+                  // Mock submission - in production, send to your API
+                  console.log("Review submitted:", { productId: product.id, rating, comment })
+                  // Optionally show a success toast
+                }}
+              />
+            </div>
+          </section>
         </div>
       </main>
 
