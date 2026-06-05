@@ -17,9 +17,8 @@ export async function fetchAllActiveProducts() {
     .from("products")
     .select(`
       *,
-      profiles:user_id (id, name, phone, is_verified)
+      profiles!seller_id (id, name, email, is_verified)
     `)
-    .eq("is_active", true)
     .order("created_at", { ascending: false })
 
   if (error) throw error
@@ -32,10 +31,9 @@ export async function fetchProductsByCategory(category: string) {
     .from("products")
     .select(`
       *,
-      profiles:user_id (id, name, phone, is_verified)
+      profiles!seller_id (id, name, email, is_verified)
     `)
     .eq("category", category)
-    .eq("is_active", true)
     .order("created_at", { ascending: false })
 
   if (error) throw error
@@ -48,8 +46,8 @@ export async function fetchProductById(id: string) {
     .from("products")
     .select(`
       *,
-      profiles:user_id (id, name, phone, is_verified),
-      reviews:id (id, rating, comment, reviewer:profiles!reviewer_id (name), created_at)
+      profiles!seller_id (id, name, email, is_verified),
+      reviews!product_id (id, rating, comment, reviewer:reviewer_id(name), created_at)
     `)
     .eq("id", id)
     .single()
@@ -64,10 +62,9 @@ export async function fetchProductsByCity(city: string) {
     .from("products")
     .select(`
       *,
-      profiles:user_id (id, name, phone, is_verified)
+      profiles!seller_id (id, name, email, is_verified)
     `)
-    .eq("city", city)
-    .eq("is_active", true)
+    .eq("location", city)
     .order("created_at", { ascending: false })
 
   if (error) throw error
@@ -79,7 +76,7 @@ export async function fetchUserProducts(userId: string) {
   const { data, error } = await supabase
     .from("products")
     .select("*")
-    .eq("user_id", userId)
+    .eq("seller_id", userId)
     .order("created_at", { ascending: false })
 
   if (error) throw error
@@ -95,11 +92,10 @@ export async function fetchTrendingProducts(days: number = 7) {
     .from("products")
     .select(`
       *,
-      profiles:user_id (id, name, phone, is_verified)
+      profiles!seller_id (id, name, email, is_verified)
     `)
-    .eq("is_active", true)
     .gte("created_at", sinceDate.toISOString())
-    .order("created_at", { ascending: false })
+    .order("views_count", { ascending: false })
     .limit(10)
 
   if (error) throw error
@@ -108,15 +104,13 @@ export async function fetchTrendingProducts(days: number = 7) {
 
 export async function createProduct(product: {
   title: string
-  title_ar?: string
-  description: string
-  description_ar?: string
+  description?: string
   price: number
   category: string
-  city: string
-  neighborhood?: string
+  location?: string
   image_url?: string
-  user_id: string
+  seller_id: string
+  condition?: string
 }) {
   const supabase = createClient()
   const { data, error } = await supabase
@@ -136,7 +130,8 @@ export async function updateProduct(
     description: string
     price: number
     image_url: string
-    is_active: boolean
+    category: string
+    location: string
   }>
 ) {
   const supabase = createClient()
@@ -180,9 +175,9 @@ export async function updateProfile(
     name: string
     phone: string
     city: string
-    neighborhood: string
-    language: string
-    is_verified: boolean
+    bio: string
+    profile_picture_url: string
+    is_seller: boolean
   }>
 ) {
   const supabase = createClient()
@@ -233,66 +228,13 @@ export async function removeFavorite(userId: string, productId: string) {
 }
 
 // ============================================================================
-// CONVERSATIONS & MESSAGES - Real-time chat
+// MESSAGES - Direct messaging between users
 // ============================================================================
 
-export async function fetchConversations(userId: string) {
-  const supabase = createClient()
-  const { data, error } = await supabase
-    .from("conversations")
-    .select(`
-      *,
-      product:product_id (title, image_url),
-      last_message_sender:profiles!user_id (name, phone)
-    `)
-    .or(`buyer_id.eq.${userId},seller_id.eq.${userId}`)
-    .order("last_message_at", { ascending: false })
-
-  if (error) throw error
-  return data || []
-}
-
-export async function fetchConversationMessages(conversationId: string) {
-  const supabase = createClient()
-  const { data, error } = await supabase
-    .from("messages")
-    .select(`
-      *,
-      sender:profiles!sender_id (name, phone)
-    `)
-    .eq("conversation_id", conversationId)
-    .order("created_at", { ascending: true })
-
-  if (error) throw error
-  return data || []
-}
-
-export async function createConversation(
-  productId: string,
-  buyerId: string,
-  sellerId: string
-) {
-  const supabase = createClient()
-  const { data, error } = await supabase
-    .from("conversations")
-    .insert([
-      {
-        product_id: productId,
-        buyer_id: buyerId,
-        seller_id: sellerId,
-        last_message_at: new Date().toISOString(),
-      },
-    ])
-    .select()
-    .single()
-
-  if (error) throw error
-  return data
-}
-
 export async function sendMessage(
-  conversationId: string,
   senderId: string,
+  recipientId: string,
+  productId: string | null,
   content: string
 ) {
   const supabase = createClient()
@@ -300,10 +242,10 @@ export async function sendMessage(
     .from("messages")
     .insert([
       {
-        conversation_id: conversationId,
         sender_id: senderId,
+        recipient_id: recipientId,
+        product_id: productId,
         content,
-        created_at: new Date().toISOString(),
       },
     ])
     .select()
@@ -311,6 +253,22 @@ export async function sendMessage(
 
   if (error) throw error
   return data
+}
+
+export async function fetchMessages(userId: string) {
+  const supabase = createClient()
+  const { data, error } = await supabase
+    .from("messages")
+    .select(`
+      *,
+      sender:sender_id (name, profile_picture_url),
+      product:product_id (title, image_url)
+    `)
+    .or(`sender_id.eq.${userId},recipient_id.eq.${userId}`)
+    .order("created_at", { ascending: false })
+
+  if (error) throw error
+  return data || []
 }
 
 // ============================================================================
@@ -323,10 +281,9 @@ export async function fetchProductReviews(productId: string) {
     .from("reviews")
     .select(`
       *,
-      reviewer:profiles!reviewer_id (name, is_verified)
+      reviewer:reviewer_id (name, profile_picture_url, is_verified)
     `)
     .eq("product_id", productId)
-    .eq("status", "approved")
     .order("created_at", { ascending: false })
 
   if (error) throw error
@@ -336,8 +293,9 @@ export async function fetchProductReviews(productId: string) {
 export async function createReview(review: {
   product_id: string
   reviewer_id: string
+  seller_id: string
   rating: number
-  comment: string
+  comment?: string
 }) {
   const supabase = createClient()
   const { data, error } = await supabase
@@ -375,23 +333,22 @@ export async function reportProduct(report: {
 // SEARCH & FILTERING
 // ============================================================================
 
-export async function searchProducts(query: string, category?: string, city?: string) {
+export async function searchProducts(query: string, category?: string, location?: string) {
   const supabase = createClient()
   let dbQuery = supabase
     .from("products")
     .select(`
       *,
-      profiles:user_id (id, name, phone, is_verified)
+      profiles!seller_id (id, name, email, is_verified)
     `)
-    .eq("is_active", true)
     .or(`title.ilike.%${query}%,description.ilike.%${query}%`)
 
   if (category && category !== "all") {
     dbQuery = dbQuery.eq("category", category)
   }
 
-  if (city && city !== "all") {
-    dbQuery = dbQuery.eq("city", city)
+  if (location && location !== "all") {
+    dbQuery = dbQuery.eq("location", location)
   }
 
   const { data, error } = await dbQuery.order("created_at", { ascending: false })
@@ -402,7 +359,7 @@ export async function searchProducts(query: string, category?: string, city?: st
 
 export async function filterProducts(filters: {
   category?: string
-  city?: string
+  location?: string
   minPrice?: number
   maxPrice?: number
   condition?: string
@@ -412,16 +369,15 @@ export async function filterProducts(filters: {
     .from("products")
     .select(`
       *,
-      profiles:user_id (id, name, phone, is_verified)
+      profiles!seller_id (id, name, email, is_verified)
     `)
-    .eq("is_active", true)
 
   if (filters.category && filters.category !== "all") {
     query = query.eq("category", filters.category)
   }
 
-  if (filters.city && filters.city !== "all") {
-    query = query.eq("city", filters.city)
+  if (filters.location && filters.location !== "all") {
+    query = query.eq("location", filters.location)
   }
 
   if (filters.minPrice) {
@@ -430,6 +386,10 @@ export async function filterProducts(filters: {
 
   if (filters.maxPrice) {
     query = query.lte("price", filters.maxPrice)
+  }
+
+  if (filters.condition && filters.condition !== "all") {
+    query = query.eq("condition", filters.condition)
   }
 
   const { data, error } = await query.order("created_at", { ascending: false })
@@ -444,22 +404,9 @@ export async function filterProducts(filters: {
 
 export async function incrementProductViews(productId: string) {
   const supabase = createClient()
-  const { error } = await supabase.rpc("increment_product_views", {
-    product_id: productId,
-  })
-
-  if (error) {
-    console.error("Error incrementing view:", error)
-    // Don't throw to avoid breaking the user experience
-  }
-}
-
-// Fallback if RPC not available - update views directly
-export async function updateProductViews(productId: string) {
-  const supabase = createClient()
   const { data: product, error: fetchError } = await supabase
     .from("products")
-    .select("views")
+    .select("views_count")
     .eq("id", productId)
     .single()
 
@@ -470,7 +417,7 @@ export async function updateProductViews(productId: string) {
 
   const { error: updateError } = await supabase
     .from("products")
-    .update({ views: (product.views || 0) + 1 })
+    .update({ views_count: (product.views_count || 0) + 1 })
     .eq("id", productId)
 
   if (updateError) {

@@ -44,7 +44,7 @@ export default function ProductPage({
     if (product) {
       addRecentlyViewed(product.id)
       // Optionally track in database
-      dbService.updateProductViews(product.id).catch(() => {
+      dbService.incrementProductViews(product.id).catch(() => {
         // Silently fail - don't disrupt user experience
       })
     }
