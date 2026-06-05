@@ -48,9 +48,18 @@ export async function POST(request: NextRequest) {
     const filename = `${folder}/${user.id}/${Date.now()}-${crypto.randomUUID()}.${ext}`
 
     // Upload to Vercel Blob
+    const token = process.env.BLOB_READ_WRITE_TOKEN
+    if (!token) {
+      return NextResponse.json(
+        { error: "Server misconfigured: Blob storage not available" },
+        { status: 500 }
+      )
+    }
+
     const blob = await put(filename, file, {
       access: "public",
       contentType: file.type,
+      token,
     })
 
     return NextResponse.json({ url: blob.url }, { status: 200 })
