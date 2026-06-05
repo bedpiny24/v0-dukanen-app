@@ -32,6 +32,20 @@ export default function LoginPage() {
     setIsLoading(true)
     setError("")
 
+    // Check if Supabase is configured
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+
+    if (!supabaseUrl || !supabaseAnonKey) {
+      setError(
+        language === "ar"
+          ? "خدمة المصادقة غير متوفرة حالياً. يرجى المحاولة لاحقاً."
+          : "Authentication service is not available right now. Please try again later.",
+      )
+      setIsLoading(false)
+      return
+    }
+
     const supabase = createClient()
 
     const { error: signInError } = await supabase.auth.signInWithPassword({
@@ -71,6 +85,20 @@ export default function LoginPage() {
     setIsLoading(true)
     setError("")
     setSuccess("")
+
+    // Check if Supabase is configured
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+
+    if (!supabaseUrl || !supabaseAnonKey) {
+      setError(
+        language === "ar"
+          ? "خدمة المصادقة غير متوفرة حالياً. يرجى المحاولة لاحقاً."
+          : "Authentication service is not available right now. Please try again later.",
+      )
+      setIsLoading(false)
+      return
+    }
 
     const supabase = createClient()
 
