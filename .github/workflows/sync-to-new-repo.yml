@@ -1,0 +1,27 @@
+name: Sync to New Repository
+
+on:
+  push:
+    branches:
+      - main
+      - v0/**
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Push to new repository
+        env:
+          NEW_REPO_URL: https://github.com/bedpiny24/Dukanen-marketplace-.git
+        run: |
+          git remote add new-repo "$NEW_REPO_URL" 2>/dev/null || git remote set-url new-repo "$NEW_REPO_URL"
+          git push new-repo --all --force
+          git push new-repo --tags --force
+
+      - name: Sync complete
+        run: echo "✓ Code synced to new repository and Vercel deployment triggered"
