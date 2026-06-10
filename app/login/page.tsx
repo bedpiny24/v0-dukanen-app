@@ -48,11 +48,17 @@ export default function LoginPage() {
             ? "لم يتم تأكيد بريدك الإلكتروني بعد. تحقق من بريدك."
             : "Your email isn't confirmed yet. Check your inbox for the confirmation link.",
         )
-      } else {
+      } else if (msg.includes("invalid login credentials")) {
         setError(
           language === "ar"
             ? "البريد الإلكتروني أو كلمة المرور غير صحيحة"
             : "Invalid email or password",
+        )
+      } else {
+        setError(
+          language === "ar"
+            ? "فشل تسجيل الدخول. يرجى المحاولة لاحقاً."
+            : "Login failed. Please try again later.",
         )
       }
       return

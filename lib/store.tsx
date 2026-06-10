@@ -113,6 +113,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (user) {
         fetchProfile(user.id)
       }
+    }).catch(() => {
+      // Supabase not configured, continue without auth
+      setIsLoading(false)
     })
 
     // Listen for auth changes
@@ -192,28 +195,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     try {
       const data = await dbService.createProduct({
-        user_id: currentUser.id,
+        seller_id: currentUser.id,
         title: product.title,
-        title_ar: product.titleAr,
         description: product.description,
-        description_ar: product.descriptionAr,
         price: product.price,
         category: product.category,
-        city: product.location.city,
-        neighborhood: product.location.neighborhood,
+        location: product.location.city,
         image_url: product.image,
       })
 
       const newProduct: Product = {
         id: data.id,
         title: data.title,
-        titleAr: data.title_ar,
         price: Number(data.price),
         image: data.image_url || "/placeholder.svg?height=300&width=300",
         category: data.category,
-        location: { city: data.city, neighborhood: data.neighborhood || "" },
+        location: { city: data.location || "Juba", neighborhood: "" },
         description: data.description || "",
-        descriptionAr: data.description_ar,
         sellerId: currentUser.id,
         sellerName: profile?.name || "Seller",
         sellerPhone: profile?.phone || "",

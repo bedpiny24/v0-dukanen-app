@@ -8,6 +8,7 @@ import { CategoryBar } from "@/components/category-bar"
 import { CategoryGrid } from "@/components/category-grid"
 import { ProductCard, ProductCardSkeleton } from "@/components/product-card"
 import { AdvancedFilters, type ProductFilters } from "@/components/advanced-filters"
+import { LocationFilter } from "@/components/location-filter"
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import { useLanguage, type TranslationKey } from "@/lib/i18n"
@@ -23,6 +24,7 @@ export default function HomePage() {
   const [showCategoryGrid, setShowCategoryGrid] = useState(false)
   const [filters, setFilters] = useState<ProductFilters>({})
   const [recentlyViewed, setRecentlyViewed] = useState<any[]>([])
+  const [locationFilter, setLocationFilter] = useState<"all" | "nearby">("all")
   const safeDir = isHydrated ? dir : "ltr"
 
   // Load recently viewed products
@@ -42,6 +44,11 @@ export default function HomePage() {
       result = result.filter((p) => p.category === selectedCategory)
     }
 
+    // Apply location filter
+    if (locationFilter === "nearby") {
+      result = getNearbyProducts()
+    }
+
     // Apply advanced filters
     if (filters.priceMin !== undefined) {
       result = result.filter((p) => p.price >= filters.priceMin!)
@@ -57,7 +64,7 @@ export default function HomePage() {
     }
 
     return result
-  }, [products, selectedCategory, searchQuery, searchProducts, filters])
+  }, [products, selectedCategory, searchQuery, searchProducts, locationFilter, getNearbyProducts, filters])
 
   const nearbyProducts = getNearbyProducts()
   const trendingProducts = getTrendingProducts()
@@ -155,6 +162,13 @@ export default function HomePage() {
                 </button>
               </div>
               <CategoryGrid onSelect={handleCategorySelect} />
+            </div>
+          )}
+
+          {/* Location Filter */}
+          {isHome && (
+            <div className="mb-4 flex justify-center">
+              <LocationFilter onFilterChange={setLocationFilter} />
             </div>
           )}
 

@@ -50,18 +50,20 @@ export async function POST(request: NextRequest) {
       contentType: file.type,
     })
 
-    // Update user's profile picture in database
-    const { error: updateError } = await supabase
-      .from("profiles")
-      .update({ profile_picture_url: blob.url })
-      .eq("id", user.id)
+    // Try to update user's profile picture in database (if Supabase is configured)
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
-    if (updateError) {
-      console.error("Error updating profile picture URL:", updateError)
-      return NextResponse.json(
-        { error: "Failed to save profile picture" },
-        { status: 500 }
-      )
+    if (supabaseUrl && supabaseAnonKey) {
+      const { error: updateError } = await supabase
+        .from("profiles")
+        .update({ profile_picture_url: blob.url })
+        .eq("id", user.id)
+
+      if (updateError) {
+        console.error("Error updating profile picture URL:", updateError)
+        // Still return success since the file was uploaded
+      }
     }
 
     return NextResponse.json({ url: blob.url }, { status: 200 })

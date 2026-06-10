@@ -1,10 +1,10 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect, useRef } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Search, MapPin, ChevronDown, Bell, Home, MessageCircle, Heart, User, Plus, Settings, BarChart3 } from "lucide-react"
+import { Search, MapPin, ChevronDown, Bell, Home, MessageCircle, Heart, User, Plus, Settings, BarChart3, Clock, X } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import {
@@ -16,6 +16,7 @@ import {
 import { useLanguage, type TranslationKey } from "@/lib/i18n"
 import { useApp, cities } from "@/lib/store"
 import { cn } from "@/lib/utils"
+import { getSearchHistory, addSearchHistory, removeSearchHistoryItem } from "@/lib/search-history"
 
 interface HeaderProps {
   onSearch?: (query: string) => void
@@ -27,11 +28,50 @@ export function Header({ onSearch, showSearch = true }: HeaderProps) {
   const { selectedCity, setSelectedCity, profile } = useApp()
   const pathname = usePathname()
   const [searchQuery, setSearchQuery] = useState("")
+  const [searchHistory, setSearchHistory] = useState<string[]>([])
+  const [showHistory, setShowHistory] = useState(false)
+  const searchRef = useRef<HTMLDivElement>(null)
   const safeDir = isHydrated ? dir : "ltr"
+
+  // Load search history on mount
+  useEffect(() => {
+    setSearchHistory(getSearchHistory())
+  }, [])
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+        setShowHistory(false)
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside)
+    return () => document.removeEventListener("mousedown", handleClickOutside)
+  }, [])
 
   const handleSearch = (value: string) => {
     setSearchQuery(value)
     onSearch?.(value)
+  }
+
+  const handleSearchSubmit = () => {
+    if (searchQuery.trim()) {
+      addSearchHistory(searchQuery.trim())
+      setSearchHistory(getSearchHistory())
+      setShowHistory(false)
+    }
+  }
+
+  const handleHistorySelect = (query: string) => {
+    setSearchQuery(query)
+    onSearch?.(query)
+    setShowHistory(false)
+  }
+
+  const handleRemoveHistoryItem = (e: React.MouseEvent, query: string) => {
+    e.stopPropagation()
+    removeSearchHistoryItem(query)
+    setSearchHistory(getSearchHistory())
   }
 
   // Desktop nav links (hidden on mobile/tablet, shown at lg+)
@@ -211,15 +251,45 @@ export function Header({ onSearch, showSearch = true }: HeaderProps) {
       {showSearch && (
         <div className="border-b border-border bg-card px-4 py-2.5" dir={safeDir}>
           <div className="mx-auto max-w-lg md:max-w-4xl lg:max-w-6xl xl:max-w-7xl">
-            <div className="relative lg:mx-auto lg:max-w-2xl">
+            <div className="relative lg:mx-auto lg:max-w-2xl" ref={searchRef}>
               <Search className="absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 type="search"
                 placeholder={t("search")}
                 value={searchQuery}
                 onChange={(e) => handleSearch(e.target.value)}
+                onFocus={() => searchHistory.length > 0 && setShowHistory(true)}
+                onKeyDown={(e) => e.key === "Enter" && handleSearchSubmit()}
                 className="h-10 rounded-full border-border bg-muted ps-10 text-sm placeholder:text-muted-foreground focus-visible:ring-primary/40"
               />
+
+              {/* Search history dropdown */}
+              {showHistory && searchHistory.length > 0 && (
+                <div className="absolute top-full z-50 mt-1 w-full rounded-lg border border-border bg-card py-1 shadow-lg">
+                  <div className="flex items-center justify-between px-3 py-1.5">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {language === "ar" ? "عمليات البحث الأخيرة" : "Recent searches"}
+                    </span>
+                  </div>
+                  {searchHistory.map((query) => (
+                    <button
+                      key={query}
+                      onClick={() => handleHistorySelect(query)}
+                      className="flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-muted"
+                    >
+                      <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span className="flex-1 truncate text-start">{query}</span>
+                      <button
+                        onClick={(e) => handleRemoveHistoryItem(e, query)}
+                        className="rounded p-0.5 hover:bg-muted-foreground/20"
+                        aria-label="Remove"
+                      >
+                        <X className="h-3.5 w-3.5 text-muted-foreground" />
+                      </button>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>
