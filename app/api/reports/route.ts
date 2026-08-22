@@ -7,7 +7,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { logger } from "@/lib/logger"
-import { submitReport as serviceSubmitReport, getReports as serviceGetReports } from "@/lib/report-service"
+import { getReports as serviceGetReports } from "@/lib/report-service"
+import { z } from "zod"
 
 // Rate limiter for reports
 const reportLimiter = new Map<string, { count: number; resetTime: number }>()
@@ -55,23 +56,18 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Parse request body
     const body = await request.json()
-    const { productId, reason, details } = body
+    const parsed = z.object({
+      productId: z.string().uuid(),
+      reason: z.enum(["inappropriate", "misleading", "duplicate", "spam", "fraud", "offensive", "other"]),
+      details: z.string().trim().max(500).optional(),
+    }).safeParse(body)
 
-    // Validate input
-    if (!productId || !reason) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Invalid report details" }, { status: 400 })
     }
 
-    const validReasons = ["inappropriate", "misleading", "duplicate", "spam", "fraud", "offensive", "other"]
-    if (!validReasons.includes(reason)) {
-      return NextResponse.json({ error: "Invalid reason" }, { status: 400 })
-    }
-
-    if (details && details.length > 500) {
-      return NextResponse.json({ error: "Details too long (max 500 characters)" }, { status: 400 })
-    }
+    const { productId, reason, details } = parsed.data
 
     // Verify product exists
     const { data: product, error: productError } = await supabase
@@ -100,23 +96,20 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Submit report
-    const result = await serviceSubmitReport({
-      productId,
-      reason,
-      details: details?.trim() || undefined,
-    })
+    const { data: report, error: reportError } = await supabase
+      .from("product_reports")
+      .insert({ product_id: productId, reporter_id: user.id, reason, details: details || null })
+      .select("id")
+      .single()
 
-    if (!result.success) {
-      logger.error("Failed to submit report", { userId: user.id, productId })
-      return NextResponse.json({ error: result.message }, { status: 500 })
+    if (reportError) {
+      logger.error("Failed to submit report", { userId: user.id, productId, error: reportError.message })
+      return NextResponse.json({ error: "Unable to submit report" }, { status: 500 })
     }
 
-    // Track analytics event
     logger.info("Product reported", { userId: user.id, productId, reason })
-
     return NextResponse.json(
-      { success: true, reportId: result.reportId, message: result.message },
+      { success: true, reportId: report.id, message: "Report submitted successfully." },
       { status: 201 }
     )
   } catch (error) {
