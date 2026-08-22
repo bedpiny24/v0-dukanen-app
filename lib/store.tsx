@@ -28,6 +28,7 @@ export interface Product {
   hasVerifiedId?: boolean
   premiumTier?: PremiumTier
   condition?: ProductCondition
+  isActive?: boolean
   createdAt: Date
 }
 

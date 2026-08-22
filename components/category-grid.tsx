@@ -37,7 +37,7 @@ interface CategoryGridProps {
   onSelect?: (category: string) => void
 }
 
-export function CategoryGrid({ onSelect }: CategoryGridProps) {
+export function CategoryGrid({ onSelect, onSelectCategory }: CategoryGridProps & { onSelectCategory?: (category: string) => void }) {
   const { t, dir, isHydrated } = useLanguage()
   const { products } = useApp()
   const safeDir = isHydrated ? dir : "ltr"
@@ -59,8 +59,12 @@ export function CategoryGrid({ onSelect }: CategoryGridProps) {
         
         return (
           <button
+            type="button"
             key={category.key}
-            onClick={() => onSelect?.(category.key)}
+            onClick={() => {
+              onSelect?.(category.key)
+              onSelectCategory?.(category.key)
+            }}
             className="group flex flex-col items-center gap-2 rounded-xl border border-border bg-card p-4 transition-all hover:border-primary hover:shadow-md active:scale-95"
           >
             <div className={`flex h-12 w-12 items-center justify-center rounded-full ${category.color} text-white transition-transform group-hover:scale-110`}>

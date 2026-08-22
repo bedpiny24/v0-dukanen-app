@@ -28,8 +28,9 @@ const conditionConfig = {
   refurbished:  { en: "Refurb", ar: "مجدد",   cls: "bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-400" },
 }
 
-function timeAgo(date: Date, lang: string): string {
-  const diff = Math.floor((Date.now() - date.getTime()) / 1000)
+function timeAgo(date: Date | string | undefined, lang: string): string {
+  const timestamp = date ? new Date(date).getTime() : Date.now()
+  const diff = Math.max(0, Math.floor((Date.now() - timestamp) / 1000))
   if (diff < 60)   return lang === "ar" ? "الآن"       : "Just now"
   if (diff < 3600) return lang === "ar" ? `${Math.floor(diff/60)} د`  : `${Math.floor(diff/60)}m`
   if (diff < 86400)return lang === "ar" ? `${Math.floor(diff/3600)} س` : `${Math.floor(diff/3600)}h`
@@ -43,9 +44,10 @@ export function ProductCard({ product, showFavorite = true }: ProductCardProps) 
   const safeDir = isHydrated ? dir : "ltr"
 
   const title      = language === "ar" && product.titleAr ? product.titleAr : product.title
-  const cityLabel  = t(product.location.city as TranslationKey)
-  const nbLabel    = product.location.neighborhood
-    ? t(product.location.neighborhood as TranslationKey)
+  const productLocation = product.location ?? { city: "juba", neighborhood: "" }
+  const cityLabel  = t(productLocation.city as TranslationKey)
+  const nbLabel    = productLocation.neighborhood
+    ? t(productLocation.neighborhood as TranslationKey)
     : ""
   // Format: "Juba • Munuki" (city first, bullet separator, neighborhood second)
   const location   = nbLabel ? `${cityLabel} • ${nbLabel}` : cityLabel
@@ -70,6 +72,8 @@ export function ProductCard({ product, showFavorite = true }: ProductCardProps) 
       <article className={cn(
         "group relative overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm transition-all duration-200",
         "hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98]",
+        (product.isActive === false || (product as Product & { is_active?: boolean }).is_active === false) && "opacity-60",
+        product.isActive !== false && (product as Product & { is_active?: boolean }).is_active !== false && "opacity-100",
         tier === "vip_gold" || tier === "diamond"
           ? "border-amber-300/60 ring-1 ring-amber-200/50"
           : "border-border"
@@ -149,6 +153,9 @@ export function ProductCard({ product, showFavorite = true }: ProductCardProps) 
           <h3 className="mt-1 line-clamp-2 text-sm font-medium leading-snug text-foreground">
             {title}
           </h3>
+          <span className="mt-1 inline-flex rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium capitalize text-muted-foreground">
+            {product.category}
+          </span>
 
           {/* Location + Time */}
           <div className="mt-2 flex items-center justify-between gap-1.5">

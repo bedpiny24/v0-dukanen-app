@@ -7,7 +7,8 @@
  */
 export function maskPhoneNumber(phone: string): string {
   if (!phone || phone.length < 8) return phone
-  const start = phone.slice(0, Math.ceil(phone.length / 3))
+  const countryCode = phone.startsWith("+") ? phone.slice(0, 4) : ""
+  const start = countryCode || phone.slice(0, 2)
   const end = phone.slice(-4)
   const masked = "*".repeat(Math.max(1, phone.length - start.length - end.length))
   return start + masked + end

@@ -23,7 +23,7 @@ jest.mock('next/router', () => ({
 // Mock Next.js image
 jest.mock('next/image', () => ({
   __esModule: true,
-  default: (props) => {
+  default: ({ fill, ...props }) => {
     // eslint-disable-next-line jsx-a11y/alt-text
     return <img {...props} />
   },

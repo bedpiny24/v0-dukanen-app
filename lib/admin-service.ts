@@ -84,7 +84,9 @@ export interface AdminStats {
 }
 
 class AdminService {
-  private supabase = createClient()
+  private get supabase() {
+    return createClient()
+  }
 
   // Moderation Queue
   async fetchModerationQueue(

@@ -12,13 +12,8 @@ export function createClient(): SupabaseClient {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
-  // Return a mock client if credentials are missing
   if (!supabaseUrl || !supabaseAnonKey) {
-    supabaseClient = createBrowserClient(
-      'https://mock.supabase.co',
-      'mock-anon-key'
-    )
-    return supabaseClient
+    throw new Error("Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.")
   }
 
   supabaseClient = createBrowserClient(supabaseUrl, supabaseAnonKey)

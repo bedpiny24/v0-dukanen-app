@@ -2,6 +2,8 @@ import { put } from "@vercel/blob"
 import { type NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 
+const uploadAttempts = new Map<string, { count: number; resetAt: number }>()
+
 export const runtime = "nodejs"
 
 export async function POST(request: NextRequest) {
@@ -16,6 +18,16 @@ export async function POST(request: NextRequest) {
 
     if (userError || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
+    const now = Date.now()
+    const attempt = uploadAttempts.get(user.id)
+    if (!attempt || attempt.resetAt <= now) {
+      uploadAttempts.set(user.id, { count: 1, resetAt: now + 300000 })
+    } else if (attempt.count >= 5) {
+      return NextResponse.json({ error: "Too many uploads. Please try again later." }, { status: 429 })
+    } else {
+      attempt.count += 1
     }
 
     // Parse form data
