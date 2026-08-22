@@ -47,10 +47,18 @@ export async function POST(request: NextRequest) {
     const ext = file.name.split(".").pop() ?? "jpg"
     const filename = `${folder}/${user.id}/${Date.now()}-${crypto.randomUUID()}.${ext}`
 
-    // Upload to Vercel Blob
+    if (!process.env.BLOB_READ_WRITE_TOKEN) {
+      console.error("[v0] Blob storage is not configured")
+      return NextResponse.json(
+        { error: "Image uploads are temporarily unavailable. Please try again later." },
+        { status: 503 }
+      )
+    }
+
     const blob = await put(filename, file, {
       access: "public",
       contentType: file.type,
+      token: process.env.BLOB_READ_WRITE_TOKEN,
     })
 
     return NextResponse.json({ url: blob.url }, { status: 200 })
