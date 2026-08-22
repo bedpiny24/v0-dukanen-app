@@ -15,10 +15,7 @@ export async function fetchAllActiveProducts() {
   const supabase = createClient()
   const { data, error } = await supabase
     .from("products")
-    .select(`
-      *,
-      profiles!seller_id (id, name, email, is_verified)
-    `)
+    .select("*")
     .order("created_at", { ascending: false })
 
   if (error) throw error
@@ -107,9 +104,10 @@ export async function createProduct(product: {
   description?: string
   price: number
   category: string
-  location?: string
+  city?: string
+  neighborhood?: string
   image_url?: string
-  seller_id: string
+  user_id: string
   condition?: string
 }) {
   const supabase = createClient()

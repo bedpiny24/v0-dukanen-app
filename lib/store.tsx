@@ -149,7 +149,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           neighborhood: data.neighborhood || "Jebel",
           isVerified: data.is_verified || false,
           isAdmin: data.is_admin || false,
-          profilePictureUrl: data.profile_picture_url || null,
+          profilePictureUrl: data.avatar_url || data.profile_picture_url || null,
           bio: data.bio || null,
         })
       }
@@ -196,12 +196,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     try {
       const data = await dbService.createProduct({
-        seller_id: currentUser.id,
+        user_id: currentUser.id,
         title: product.title,
         description: product.description,
         price: product.price,
         category: product.category,
-        location: product.location.city,
+        city: product.location.city,
+        neighborhood: product.location.neighborhood,
+        condition: product.condition,
         image_url: product.image,
       })
 
@@ -211,7 +213,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         price: Number(data.price),
         image: data.image_url || "/placeholder.svg?height=300&width=300",
         category: data.category,
-        location: { city: data.location || "Juba", neighborhood: "" },
+        location: { city: data.city || "Juba", neighborhood: data.neighborhood || "" },
         description: data.description || "",
         sellerId: currentUser.id,
         sellerName: profile?.name || "Seller",
