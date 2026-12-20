@@ -58,3 +58,16 @@ These findings are based on the current `main` branch source inspected during th
 ## Next acceptance gate
 
 Before claiming full Doukan parity, obtain a reachable reference or visual evidence for its homepage, category/search results, listing details, create-listing flow, seller profile, favorites, messaging, and account/admin experiences. Map each observed feature to an existing Dukanen route/component and mark it implemented, partial, missing, or not applicable.
+
+## Phase 1 implementation (branch only)
+
+Implemented on `feature/dukanen-marketplace-upgrade`: 
+- Hydrate favorites from the authenticated user's Supabase `favorites` rows and persist the refreshed local cache.
+- Hydrate the inbox from conversations, related listing data, counterpart profiles, and unread-message counts. The query avoids relying on a non-existent `profiles!user_id` relationship.
+- Support up to 10 listing photos in the sell flow, store their URLs in the existing `products.images_json` JSONB column, retain `image_url` as the cover/backward-compatible field, and display a thumbnail gallery on listing details.
+- Rank recent trending listings by recorded `views`, using recency as the tie-breaker.
+- Add incremental 20-item listing display on the home page and filtered results.
+
+Safety: no SQL migration, database mutation, auth changes, production deployment, or merge was performed. Existing table and RLS definitions were not changed.
+
+Validation status: source files and branch comparison were checked. A full local TypeScript/lint/test/build run has not yet been performed in this environment. Vercel reported a pending check at the time of review; treat the branch as unverified until the preview build completes and is reviewed.
