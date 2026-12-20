@@ -24,6 +24,8 @@ export default function HomePage() {
   const [showCategoryGrid, setShowCategoryGrid] = useState(false)
   const [filters, setFilters] = useState<ProductFilters>({})
   const [recentlyViewed, setRecentlyViewed] = useState<any[]>([])
+  const [visibleProductCount, setVisibleProductCount] = useState(20)
+  const PAGE_SIZE = 20
   const safeDir = isHydrated ? dir : "ltr"
 
   // Load recently viewed products
@@ -62,6 +64,8 @@ export default function HomePage() {
 
   const nearbyProducts = getNearbyProducts()
   const trendingProducts = getTrendingProducts()
+  const visibleProducts = products.slice(0, visibleProductCount)
+  const visibleFilteredProducts = filteredProducts.slice(0, visibleProductCount)
   const ChevronEnd = language === "ar" ? ChevronLeft : ChevronRight
 
   const isHome = !searchQuery && selectedCategory === "all"
@@ -272,12 +276,19 @@ export default function HomePage() {
                 </div>
                 {products.length > 0 ? (
                   <div className="grid grid-cols-2 gap-3">
-                    {products.map((p) => (
+                    {visibleProducts.map((p) => (
                       <ProductCard key={p.id} product={p} />
                     ))}
                   </div>
                 ) : (
                   <EmptyState type="products" language={language as any} />
+                )}
+                {products.length > visibleProductCount && (
+                  <div className="mt-4 flex justify-center">
+                    <Button variant="outline" onClick={() => setVisibleProductCount((count) => count + PAGE_SIZE)}>
+                      {language === "ar" ? "تحميل المزيد" : "Load more listings"}
+                    </Button>
+                  </div>
                 )}
               </section>
             </>
@@ -288,12 +299,19 @@ export default function HomePage() {
             <>
               {filteredProducts.length > 0 ? (
                 <div className="grid grid-cols-2 gap-3">
-                  {filteredProducts.map((p) => (
+                  {visibleFilteredProducts.map((p) => (
                     <ProductCard key={p.id} product={p} />
                   ))}
                 </div>
               ) : (
                 <EmptyState type="products" language={language as any} />
+              )}
+              {filteredProducts.length > visibleProductCount && (
+                <div className="mt-4 flex justify-center">
+                  <Button variant="outline" onClick={() => setVisibleProductCount((count) => count + PAGE_SIZE)}>
+                    {language === "ar" ? "تحميل المزيد" : "Load more listings"}
+                  </Button>
+                </div>
               )}
             </>
           )}
