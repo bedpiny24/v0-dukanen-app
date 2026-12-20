@@ -77,3 +77,16 @@ Validation status: source files and branch comparison were checked. A full local
 - Inspection of `next.config.mjs` showed TypeScript build errors were explicitly ignored. That setting has now been removed in commit `2907e115`, so the next preview build must pass the normal Next.js TypeScript validation rather than silently skipping it.
 - The preview for `2907e115` was still `BUILDING` at the last status check. Its result must be reviewed before treating Phase 1 as fully validated.
 - The build emitted a pre-existing Next.js warning that the `middleware` convention is deprecated in favor of `proxy`; this was not changed as part of Phase 1.
+
+## Phase 2 functional review
+
+### Code-path checks completed
+- **Favorites:** verified that authenticated-user hydration reads favorite product IDs from the existing Supabase table and refreshes the local cache. End-to-end persistence and cross-session behavior still require a test account.
+- **Inbox:** verified conversation hydration and product/counterpart context mapping. The unread-count query relies on existing `messages.is_read` and `messages.sender_id` columns; this repository does not include an authoritative schema snapshot, so the exact live schema and RLS behavior remain unverified.
+- **Messaging:** verified the chat room loads messages, subscribes to inserts, inserts outgoing messages, and updates the conversation preview fields. The current chat-room code does not mark incoming messages as read; changing that requires confirming the live update policy/RLS first.
+- **Multiple photos:** verified the sell form accepts up to 10 validated files and uploads them to the existing `product-images` bucket before saving URLs in `images_json`. A live upload test is still required; no storage policy or bucket setting was changed.
+- **Listing views:** found a read-modify-write counter update that could lose concurrent increments. Updated the detail page to call the existing `increment_product_views` RPC helper and guard against duplicate tracking during the same mounted page visit. The RPC's existence and execution permissions still need confirmation against the live database.
+- **Sign-out cleanup:** fixed the provider to clear in-memory conversations when signing out, matching the existing profile/favorites cleanup.
+
+### Phase 2 validation boundary
+The Vercel preview build validates compilation and route rendering, but cannot prove authenticated Supabase reads/writes, Storage permissions, realtime delivery, or RLS behavior. Those checks must be run with a dedicated test account and controlled test listings/conversations. Do not use real buyer/seller data for destructive tests. No production database schema, RLS policy, Storage policy, authentication configuration, or production deployment was changed.
