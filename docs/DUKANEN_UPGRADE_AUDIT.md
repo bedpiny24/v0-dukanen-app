@@ -1,0 +1,60 @@
+# Dukanen Marketplace Upgrade Audit
+
+**Branch:** `feature/dukanen-marketplace-upgrade`  
+**Base:** `main`  
+**Status:** Discovery and implementation planning; no production code or database changes in this commit.
+
+## Reference inspection status
+
+The requested reference, https://doukan.online, returned an access error during inspection. Its pages, navigation, listing flows, and account features could not be verified. Do not treat features from other marketplaces as evidence of what Doukan provides. Complete the reference comparison when a reachable URL, screenshots, or a screen recording is available.
+
+## Confirmed Dukanen code gaps
+
+These findings are based on the current `main` branch source inspected during this audit.
+
+1. **Conversation inbox is not hydrated.** `lib/store.tsx` initializes `conversations` to an immutable empty array. The chat inbox reads that value, so persisted Supabase conversations are not loaded into the inbox.
+2. **Favorites are not restored from Supabase.** The app reads localStorage, and writes favorite changes to Supabase, but the inspected provider does not load the signed-in user's existing favorite IDs through the existing `fetchFavorites` service.
+3. **Listing image flow is single-image.** `app/sell/page.tsx` selects and uploads one image. The store's product shape and create flow use one `image` / `image_url`, despite the database schema supporting an `images_json` field.
+4. **Trending is recency, not engagement.** The client-side `getTrendingProducts` sorts listings created in the last seven days. It does not rank using views or other engagement signals.
+5. **Pagination requires a separate pass.** The current repository documentation indicates pagination integration remains incomplete; verify each listing/search route before implementing.
+
+## Existing foundations to preserve
+
+- Supabase Auth and current session handling.
+- Existing profile, product, favorites, conversations, and messages tables and their RLS policies.
+- Existing product `image_url` field and the optional `images_json` JSONB field.
+- Existing seller, admin, category, search, listing, and messaging routes.
+- Current production branch and deployment configuration.
+
+## Implementation plan (after reference verification)
+
+### P0 — reliability and parity foundations
+- Hydrate conversations from the existing conversation/message tables and existing RLS; include counterpart and product context, last-message preview/time, and unread state only where the schema supports it.
+- Restore favorites from Supabase on authenticated session changes; retain local persistence only as a clearly scoped unauthenticated/cache fallback. Reconcile writes and errors without silently losing state.
+- Add backward-compatible multi-image listing support using the existing `images_json` column, retaining `image_url` as the cover/legacy fallback. Do not run schema migrations unless a verified missing capability makes one necessary and the user separately approves it.
+- Add server-side pagination to product discovery/search using stable ordering and existing filters.
+- Replace the misleading recency-only “trending” label with a verified engagement-based ranking if existing view data is reliable; otherwise label it “Recently added” until event tracking is verified.
+
+### P1 — marketplace experience
+- Implement reference-verified homepage sections, category navigation, listing cards/detail gallery, search/filter/sort, location selection, and responsive mobile layouts.
+- Seller profile/storefront and listing management improvements.
+- Buyer-seller messaging usability, favorites, sharing, and relevant recommendations.
+- Preserve English/Arabic and right-to-left layout behavior.
+
+### P2 — trust, moderation, and South Sudan localization
+- Verified seller presentation, ratings/reviews, reporting, moderation, and admin workflows only where the existing schema and authorization support them.
+- SSP display and any USD conversion only with an explicit, maintained exchange-rate source; never hardcode a live rate.
+- South Sudan city/neighborhood coverage and low-bandwidth/mobile performance.
+
+## Non-negotiable safeguards
+
+- No changes to Supabase Auth providers, callbacks, session middleware, user IDs, or credential handling.
+- No destructive SQL, table drops/renames, RLS weakening, or production database writes.
+- No service-role key in client code or committed files.
+- No direct push to `main`, no production deployment, and no automatic merge.
+- Keep changes additive and backward-compatible; retain `image_url` for older listings.
+- Run lint, type-check/build, and relevant tests before proposing a pull request. Document any checks that cannot be run.
+
+## Next acceptance gate
+
+Before claiming full Doukan parity, obtain a reachable reference or visual evidence for its homepage, category/search results, listing details, create-listing flow, seller profile, favorites, messaging, and account/admin experiences. Map each observed feature to an existing Dukanen route/component and mark it implemented, partial, missing, or not applicable.
