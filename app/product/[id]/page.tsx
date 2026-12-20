@@ -1,6 +1,6 @@
 "use client"
 
-import { use, useEffect, useState } from "react"
+import { use, useEffect, useRef, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -36,17 +36,16 @@ export default function ProductPage({
 
   const product = getProductById(id)
   const [activeImage, setActiveImage] = useState(0)
+  const trackedViewId = useRef<string | null>(null)
 
-  // Track product view
+  // Track each listing once per mounted page. The RPC increments atomically,
+  // avoiding lost updates from concurrent read-modify-write requests.
   useEffect(() => {
-    if (product) {
-      addRecentlyViewed(product.id)
-      // Optionally track in database
-      dbService.updateProductViews(product.id).catch(() => {
-        // Silently fail - don't disrupt user experience
-      })
-    }
-  }, [product, id])
+    if (!product || trackedViewId.current === product.id) return
+    trackedViewId.current = product.id
+    addRecentlyViewed(product.id)
+    void dbService.incrementProductViews(product.id)
+  }, [product])
 
   if (!product) {
     return (
