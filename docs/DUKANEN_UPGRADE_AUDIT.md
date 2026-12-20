@@ -71,3 +71,9 @@ Implemented on `feature/dukanen-marketplace-upgrade`:
 Safety: no SQL migration, database mutation, auth changes, production deployment, or merge was performed. Existing table and RLS definitions were not changed.
 
 Validation status: source files and branch comparison were checked. A full local TypeScript/lint/test/build run has not yet been performed in this environment. Vercel reported a pending check at the time of review; treat the branch as unverified until the preview build completes and is reviewed.
+## Preview verification update
+
+- Vercel produced a `READY` preview for commit `b8d21ea` and the `/`, `/sell`, `/chat`, `/favorites`, and `/login` routes returned HTTP 200 when checked. This confirms deployment and route availability, not authenticated Supabase workflows.
+- Inspection of `next.config.mjs` showed TypeScript build errors were explicitly ignored. That setting has now been removed in commit `2907e115`, so the next preview build must pass the normal Next.js TypeScript validation rather than silently skipping it.
+- The preview for `2907e115` was still `BUILDING` at the last status check. Its result must be reviewed before treating Phase 1 as fully validated.
+- The build emitted a pre-existing Next.js warning that the `middleware` convention is deprecated in favor of `proxy`; this was not changed as part of Phase 1.
