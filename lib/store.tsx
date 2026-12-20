@@ -14,6 +14,7 @@ export interface Product {
   titleAr?: string
   price: number
   image: string
+  images?: string[]
   category: string
   location: {
     city: string
@@ -189,7 +190,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         title: p.title,
         titleAr: p.title_ar,
         price: Number(p.price),
-        image: p.image_url || "/placeholder.svg?height=300&width=300",
+        image: p.image_url || (Array.isArray(p.images_json) ? p.images_json[0] : null) || "/placeholder.svg?height=300&width=300",
+        images: Array.isArray(p.images_json) ? p.images_json : [],
         category: p.category,
         location: { city: p.city || "juba", neighborhood: p.neighborhood || "" },
         description: p.description || "",
@@ -230,6 +232,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         city: product.location.city,
         neighborhood: product.location.neighborhood,
         image_url: product.image,
+        images_json: product.images?.length ? product.images : [product.image],
       })
 
       const newProduct: Product = {
@@ -237,7 +240,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         title: data.title,
         titleAr: data.title_ar,
         price: Number(data.price),
-        image: data.image_url || "/placeholder.svg?height=300&width=300",
+        image: data.image_url || product.image || "/placeholder.svg?height=300&width=300",
+        images: Array.isArray(data.images_json) ? data.images_json : (product.images || [product.image]),
         category: data.category,
         location: { city: data.city, neighborhood: data.neighborhood || "" },
         description: data.description || "",
