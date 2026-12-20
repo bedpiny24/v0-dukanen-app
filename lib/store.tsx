@@ -29,6 +29,7 @@ export interface Product {
   premiumTier?: PremiumTier
   condition?: ProductCondition
   createdAt: Date
+  views?: number
 }
 
 export interface Conversation {
@@ -80,7 +81,7 @@ const AppContext = createContext<AppContextType | null>(null)
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [products, setProducts] = useState<Product[]>([])
-  const [conversations] = useState<Conversation[]>([])
+  const [conversations, setConversations] = useState<Conversation[]>([])
   const [currentUser, setCurrentUser] = useState<SupabaseUser | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [selectedCity, setSelectedCity] = useState("juba")
@@ -108,7 +109,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     supabase.auth.getUser().then(({ data: { user } }) => {
       setCurrentUser(user)
       if (user) {
-        fetchProfile(user.id)
+        void loadUserData(user.id)
       }
     })
 
@@ -117,9 +118,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       async (event, session) => {
         setCurrentUser(session?.user ?? null)
         if (session?.user) {
-          await fetchProfile(session.user.id)
+          await loadUserData(session.user.id)
         } else {
           setProfile(null)
+          setFavorites([])
+          setConversations([])
         }
       }
     )
@@ -129,6 +132,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     return () => subscription?.unsubscribe()
   }, [])
+
+  const loadUserData = async (userId: string) => {
+    await Promise.all([fetchProfile(userId), fetchUserFavorites(userId), fetchUserConversations(userId)])
+  }
+
+  const fetchUserFavorites = async (userId: string) => {
+    try {
+      const ids = await dbService.fetchFavorites(userId)
+      setFavorites(ids)
+      localStorage.setItem("dukanen-favorites", JSON.stringify(ids))
+    } catch (error) {
+      console.error("Error fetching Supabase favorites:", error)
+    }
+  }
+
+  const fetchUserConversations = async (userId: string) => {
+    try {
+      const rows = await dbService.fetchConversations(userId)
+      setConversations(rows.map((row: any) => ({
+        id: row.id, productId: row.productId, productTitle: row.productTitle,
+        productImage: row.productImage || "/placeholder.svg?height=300&width=300",
+        otherUserId: row.otherUserId, otherUserName: row.otherUserName || "Dukanen user",
+        lastMessage: row.lastMessage || "",
+        lastMessageTime: new Date(row.lastMessageTime || row.createdAt),
+        unreadCount: row.unreadCount || 0,
+      })))
+    } catch (error) {
+      console.error("Error fetching conversations:", error)
+    }
+  }
 
   const fetchProfile = async (userId: string) => {
     try {
@@ -167,6 +200,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         isVerified: p.profiles?.is_verified || false,
         condition: (p.condition || "used") as ProductCondition,
         createdAt: new Date(p.created_at),
+        views: Number(p.views || 0),
       }))
       setProducts(dbProducts)
     } catch (error) {
@@ -214,6 +248,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         isVerified: profile?.isVerified || false,
         condition: (data.condition || "used") as ProductCondition,
         createdAt: new Date(data.created_at),
+        views: Number(data.views || 0),
       }
       setProducts((prev) => [newProduct, ...prev])
     } catch (error) {
@@ -259,7 +294,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const week = Date.now() - 7 * 24 * 60 * 60 * 1000
     return products
       .filter((p) => p.createdAt.getTime() > week)
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .sort((a, b) => {
+        const engagementDifference = (b.views || 0) - (a.views || 0)
+        return engagementDifference || b.createdAt.getTime() - a.createdAt.getTime()
+      })
       .slice(0, 10)
   }
 
