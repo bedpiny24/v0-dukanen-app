@@ -1,6 +1,6 @@
 "use client"
 
-import { use, useEffect } from "react"
+import { use, useEffect, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -35,6 +35,7 @@ export default function ProductPage({
   const safeDir = isHydrated ? dir : "ltr"
 
   const product = getProductById(id)
+  const [activeImage, setActiveImage] = useState(0)
 
   // Track product view
   useEffect(() => {
@@ -102,15 +103,24 @@ export default function ProductPage({
       </header>
 
       <main className="mx-auto max-w-lg">
-        <div className="relative aspect-square w-full">
+        <div className="relative aspect-square w-full overflow-hidden bg-muted">
           <Image
-            src={product.image}
+            src={(product.images?.length ? product.images[activeImage] : product.image) || product.image}
             alt={title}
             fill
-            className="object-cover"
+            className="object-contain"
             priority
           />
         </div>
+        {(product.images?.length || 0) > 1 && (
+          <div className="flex gap-2 overflow-x-auto px-4 py-3">
+            {product.images?.map((image, index) => (
+              <button key={image + index} type="button" onClick={() => setActiveImage(index)} aria-label={`View photo ${index + 1}`} className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${activeImage === index ? "border-primary" : "border-border"}`}>
+                <Image src={image} alt={`Listing photo ${index + 1}`} fill className="object-cover" />
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="px-4 py-4">
           <div className="flex items-start justify-between gap-4">
