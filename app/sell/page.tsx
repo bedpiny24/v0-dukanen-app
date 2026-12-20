@@ -35,8 +35,8 @@ export default function SellPage() {
   const [city, setCity] = useState("juba")
   const [neighborhood, setNeighborhood] = useState("")
   const [customNeighborhood, setCustomNeighborhood] = useState("")
-  const [imageFile, setImageFile] = useState<File | null>(null)
-  const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [imageFiles, setImageFiles] = useState<File[]>([])
+  const [imagePreviews, setImagePreviews] = useState<string[]>([])
   const [isUploading, setIsUploading] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
@@ -46,27 +46,39 @@ export default function SellPage() {
   const titleError = validators.title(title)
   const descError = validators.description(description)
   const priceError = validators.price(price)
-  const imageError = validators.imageFile(imageFile)
+  const imageError = imageFiles.length ? { valid: true } : { valid: false, error: "At least one image is required" }
 
   const BackArrow = language === "ar" ? ArrowRight : ArrowLeft
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-
-    const validation = validators.imageFile(file)
-    if (!validation.valid) {
-      setUploadError(validation.error ?? null)
-      toast.error(validation.error)
-      return
+    const selected = Array.from(e.target.files || [])
+    if (!selected.length) return
+    const remaining = Math.max(0, 10 - imageFiles.length)
+    const accepted: File[] = []
+    for (const file of selected.slice(0, remaining)) {
+      const validation = validators.imageFile(file)
+      if (!validation.valid) {
+        setUploadError(validation.error ?? null)
+        toast.error(validation.error)
+        continue
+      }
+      accepted.push(file)
     }
-
-    // Preview
-    const reader = new FileReader()
-    reader.onloadend = () => setImagePreview(reader.result as string)
-    reader.readAsDataURL(file)
-    setImageFile(file)
+    if (selected.length > remaining) toast.error("A listing can have up to 10 photos.")
+    if (!accepted.length) return
+    setImageFiles((previous) => [...previous, ...accepted])
+    setImagePreviews((previous) => [...previous, ...accepted.map((file) => URL.createObjectURL(file))])
     setUploadError(null)
+    e.target.value = ""
+  }
+
+  const removeImage = (index: number) => {
+    setImageFiles((previous) => previous.filter((_, i) => i !== index))
+    setImagePreviews((previous) => {
+      const removed = previous[index]
+      if (removed) URL.revokeObjectURL(removed)
+      return previous.filter((_, i) => i !== index)
+    })
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -98,10 +110,12 @@ export default function SellPage() {
     try {
       let imageUrl = "/placeholder.svg?height=300&width=300"
 
-      if (imageFile) {
+      let imageUrls = [imageUrl]
+      if (imageFiles.length) {
         setIsUploading(true)
         try {
-          imageUrl = await uploadProductImage(imageFile, currentUser.id)
+          imageUrls = await Promise.all(imageFiles.map((file) => uploadProductImage(file, currentUser.id)))
+          imageUrl = imageUrls[0]
         } finally {
           setIsUploading(false)
         }
@@ -111,6 +125,7 @@ export default function SellPage() {
         title,
         price: parseInt(price),
         image: imageUrl,
+        images: imageUrls,
         category,
         condition,
         location: {
@@ -147,49 +162,31 @@ export default function SellPage() {
       <main className="mx-auto max-w-lg px-4 py-4">
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
 
-          {/* Image Picker */}
+          {/* Multi-image picker */}
           <div>
-            <label
-              htmlFor="image-upload"
-              className="relative flex h-52 w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-border bg-muted/40 transition-colors hover:bg-muted/60"
-            >
-              {imagePreview ? (
-                <>
-                  <Image src={imagePreview} alt="Preview" fill className="object-cover" />
-                  {isUploading && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-                      <Loader2 className="h-8 w-8 animate-spin text-white" />
-                      <span className="ms-2 text-sm font-medium text-white">Uploading...</span>
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    onClick={(e) => { e.preventDefault(); setImagePreview(null); setImageFile(null) }}
-                    className="absolute end-2 top-2 rounded-full bg-black/60 p-1.5 text-white"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </>
-              ) : (
-                <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                  <div className="rounded-full bg-primary/10 p-4">
-                    <Camera className="h-8 w-8 text-primary" />
-                  </div>
-                  <span className="text-sm font-medium">{t("uploadImage")}</span>
-                  <span className="text-xs text-muted-foreground/70">JPG, PNG, WEBP — max 5 MB</span>
-                </div>
-              )}
+            <label htmlFor="image-upload" className="mb-2 block text-sm font-medium">
+              Photos ({imageFiles.length}/10)
             </label>
-            <input
-              id="image-upload"
-              type="file"
-              accept="image/jpeg,image/jpg,image/png,image/webp"
-              onChange={handleImageSelect}
-              className="hidden"
-            />
-            {uploadError && (
-              <p className="mt-1 text-sm text-destructive">{uploadError}</p>
-            )}
+            <div className="grid grid-cols-3 gap-2">
+              {imagePreviews.map((preview, index) => (
+                <div key={preview} className="relative aspect-square overflow-hidden rounded-xl border border-border">
+                  <Image src={preview} alt={`Listing photo ${index + 1}`} fill className="object-cover" />
+                  {index === 0 && <span className="absolute bottom-1 start-1 rounded bg-black/65 px-1.5 py-0.5 text-[10px] text-white">Cover</span>}
+                  <button type="button" onClick={() => removeImage(index)} aria-label="Remove photo" className="absolute end-1 top-1 rounded-full bg-black/65 p-1 text-white">
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+              {imageFiles.length < 10 && (
+                <label htmlFor="image-upload" className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border bg-muted/40 text-muted-foreground">
+                  <Camera className="h-7 w-7 text-primary" />
+                  <span className="text-xs font-medium">Add photos</span>
+                </label>
+              )}
+            </div>
+            <input id="image-upload" type="file" accept="image/jpeg,image/jpg,image/png,image/webp,image/gif" multiple onChange={handleImageSelect} className="hidden" />
+            <p className="mt-2 text-xs text-muted-foreground">Add up to 10 photos. JPG, PNG, WEBP or GIF — max 5 MB each. First photo is the cover.</p>
+            {uploadError && <p className="mt-1 text-sm text-destructive">{uploadError}</p>}
           </div>
 
           {/* Title */}
