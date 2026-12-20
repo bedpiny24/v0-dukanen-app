@@ -238,18 +238,46 @@ export async function removeFavorite(userId: string, productId: string) {
 
 export async function fetchConversations(userId: string) {
   const supabase = createClient()
-  const { data, error } = await supabase
+  const { data: conversations, error } = await supabase
     .from("conversations")
-    .select(`
-      *,
-      product:product_id (title, image_url),
-      last_message_sender:profiles!user_id (name, phone)
-    `)
+    .select("*")
     .or(`buyer_id.eq.${userId},seller_id.eq.${userId}`)
     .order("last_message_at", { ascending: false })
-
   if (error) throw error
-  return data || []
+  if (!conversations?.length) return []
+
+  const productIds = [...new Set(conversations.map((item) => item.product_id).filter(Boolean))]
+  const otherUserIds = [...new Set(conversations.map((item) => item.buyer_id === userId ? item.seller_id : item.buyer_id))]
+  const conversationIds = conversations.map((item) => item.id)
+  const [productsResult, profilesResult, unreadResult] = await Promise.all([
+    productIds.length ? supabase.from("products").select("id, title, image_url").in("id", productIds) : Promise.resolve({ data: [], error: null }),
+    otherUserIds.length ? supabase.from("profiles").select("id, name").in("id", otherUserIds) : Promise.resolve({ data: [], error: null }),
+    supabase.from("messages").select("conversation_id").in("conversation_id", conversationIds).eq("is_read", false).neq("sender_id", userId),
+  ])
+  if (productsResult.error) throw productsResult.error
+  if (profilesResult.error) throw profilesResult.error
+  if (unreadResult.error) throw unreadResult.error
+  const productsById = new Map((productsResult.data || []).map((item) => [item.id, item]))
+  const profilesById = new Map((profilesResult.data || []).map((item) => [item.id, item]))
+  const unreadByConversation = new Map<string, number>()
+  for (const message of unreadResult.data || []) {
+    unreadByConversation.set(message.conversation_id, (unreadByConversation.get(message.conversation_id) || 0) + 1)
+  }
+  return conversations.map((conversation) => {
+    const otherUserId = conversation.buyer_id === userId ? conversation.seller_id : conversation.buyer_id
+    const product = productsById.get(conversation.product_id)
+    const otherUser = profilesById.get(otherUserId)
+    return {
+      id: conversation.id, productId: conversation.product_id || "",
+      productTitle: product?.title || "Listing",
+      productImage: product?.image_url || "/placeholder.svg?height=300&width=300",
+      otherUserId, otherUserName: otherUser?.name || "Dukanen user",
+      lastMessage: conversation.last_message || "",
+      lastMessageTime: conversation.last_message_at || conversation.created_at,
+      createdAt: conversation.created_at,
+      unreadCount: unreadByConversation.get(conversation.id) || 0,
+    }
+  })
 }
 
 export async function fetchConversationMessages(conversationId: string) {
