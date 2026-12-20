@@ -57,30 +57,44 @@ export default function LoginPage() {
     setError("")
     setSuccess("")
     
-    const supabase = createClient()
-    
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ?? 
-          `${window.location.origin}/auth/callback`,
-        data: {
-          name: name || undefined,
+    try {
+      const supabase = createClient()
+
+      const { error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ??
+            `${window.location.origin}/auth/callback`,
+          data: {
+            name: name.trim() || undefined,
+          },
         },
-      },
-    })
+      })
 
-    setIsLoading(false)
+      if (error) {
+        // Keep the actual Supabase Auth response visible so configuration,
+        // duplicate-account, and validation failures can be diagnosed safely.
+        console.error("Dukanen sign-up failed:", {
+          code: error.code,
+          status: error.status,
+          message: error.message,
+        })
+        setError(language === "ar" ? `فشل إنشاء الحساب: ${error.message}` : `Account creation failed: ${error.message}`)
+        return
+      }
 
-    if (error) {
-      setError(language === "ar" ? "فشل إنشاء الحساب" : "Failed to create account")
-      return
+      setSuccess(language === "ar"
+        ? "تم إرسال رابط التأكيد إلى بريدك الإلكتروني"
+        : "Check your email for the confirmation link")
+    } catch (signupError) {
+      console.error("Dukanen sign-up request failed:", signupError)
+      setError(language === "ar"
+        ? "تعذر الاتصال بخدمة إنشاء الحساب. تحقق من اتصالك وحاول مجدداً."
+        : "Could not reach the account service. Check your connection and try again.")
+    } finally {
+      setIsLoading(false)
     }
-
-    setSuccess(language === "ar" 
-      ? "تم إرسال رابط التأكيد إلى بريدك الإلكتروني" 
-      : "Check your email for the confirmation link")
   }
 
   return (
