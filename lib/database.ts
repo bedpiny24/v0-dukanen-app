@@ -116,6 +116,7 @@ export async function createProduct(product: {
   city: string
   neighborhood?: string
   image_url?: string
+  images_json?: string[]
   user_id: string
 }) {
   const supabase = createClient()
