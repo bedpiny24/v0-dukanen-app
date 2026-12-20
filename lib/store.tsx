@@ -268,6 +268,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setProfile(null)
     setProducts([])
     setFavorites([])
+    setConversations([])
   }
 
   const getProductsByCategory = (category: string) => {
